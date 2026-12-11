@@ -871,9 +871,15 @@ function wireNav(){ app.querySelectorAll("[data-go]").forEach(b => b.onclick = (
 // ---------- first-run setup + login (Firebase) ----------
 let splashT = null;
 function renderSplash(msg){ clearTimeout(splashT); app.innerHTML = `<div class="main"><div class="login"><div class="mark"><b>3X</b> JOB BOARD</div><div class="tag" id="splash_msg">${esc(msg || "Connecting…")}</div><div class="hint" id="splash_hint" style="visibility:hidden">Still working — the first load on a phone needs signal. Hang tight.</div></div></div>`; splashT = setTimeout(() => { const h = $("#splash_hint"); if (h) h.style.visibility = "visible"; }, 6000); }
-function renderWaiting(){ app.innerHTML = `<div class="main"><div class="login"><div class="mark"><b>3X</b> JOB BOARD</div><div class="tag">Loading your profile…</div><button class="btn ghost" id="w_out">Sign out</button></div></div>`; $("#w_out").onclick = () => fbSignOut(auth); }
+function renderWaiting(){
+  const p = DB.users.find(u => u.id === (DB.session && DB.session.userId));
+  if (p && p.active === false) { // signed in to a login that was replaced by a password reset, or removed from the team
+    app.innerHTML = `<div class="main"><div class="login"><div class="mark"><b>3X</b> JOB BOARD</div><div class="tag">${p.replacedBy ? "That password belongs to an older login for " + esc(p.username) + "." : "This login has been removed from the team."}</div><div class="card stack"><div>${p.replacedBy ? "A newer password was set in Team. Sign out, then sign in with the newest one." : "Ask the owner to add you again in Team."}</div><button class="btn primary" id="w_out">Sign out</button></div></div></div>`;
+    $("#w_out").onclick = () => fbSignOut(auth); return;
+  }
+  app.innerHTML = `<div class="main"><div class="login"><div class="mark"><b>3X</b> JOB BOARD</div><div class="tag">Loading your profile…</div><button class="btn ghost" id="w_out">Sign out</button></div></div>`; $("#w_out").onclick = () => fbSignOut(auth); }
 const authErr = e => ({ "auth/invalid-credential":"Wrong username or password.", "auth/invalid-login-credentials":"Wrong username or password.", "auth/wrong-password":"Wrong username or password.", "auth/user-not-found":"Wrong username or password.", "auth/network-request-failed":"No connection. Sign-in needs signal the first time.", "auth/email-already-in-use":"That username is already taken.", "auth/weak-password":"Password needs 6+ characters.", "auth/too-many-requests":"Too many tries — wait a minute." }[e.code] || (e.message || String(e)));
-const cleanUser = u => u.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+const cleanUser = u => u.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "").replace(/^[._-]+|[._-]+$/g, "");
 function renderSetup(){
   app.innerHTML = `<div class="main"><div class="login"><div class="mark"><b>3X</b> JOB BOARD</div><div class="tag">First run for the whole team. Create the owner account — it manages everyone else and works on every phone.</div>
     <div class="card stack"><div class="field"><label>Your name</label><input id="s_name" placeholder="Sam Schlaich" autocomplete="off"></div><div class="field"><label>Username</label><input id="s_user" placeholder="sam" autocapitalize="none" autocomplete="off"></div><div class="field"><label>Password</label><input id="s_pw" type="password" placeholder="at least 6 characters"></div><div class="err" id="s_err"></div><button class="btn primary" id="s_go">Create owner account</button></div></div></div>`;
@@ -891,21 +897,35 @@ function renderSetup(){
     } catch(e){ $("#s_err").textContent = authErr(e); b.disabled = false; }
   };
 }
+// which sign-in a username points at right now: plain web request first (fast, no live channel needed), database client as the fallback
+const LOGIN_KEY = "3x_jobboard_logins";
+const rememberedLogin = user => { try { return (JSON.parse(localStorage.getItem(LOGIN_KEY) || "{}"))[user] || null; } catch(e){ return null; } };
+const rememberLogin = (user, email) => { try { const m = JSON.parse(localStorage.getItem(LOGIN_KEY) || "{}"); m[user] = email; localStorage.setItem(LOGIN_KEY, JSON.stringify(m)); } catch(e){} };
+async function currentAuthEmail(user){
+  const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code:"timeout" }), ms))]);
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/usernames/${encodeURIComponent(user)}?key=${firebaseConfig.apiKey}`, { signal:ctl.signal, cache:"no-store" }); clearTimeout(t);
+    if (r.status === 404) return null;
+    if (r.ok) { const d = await r.json(); const f = d.fields || {}; if (f.renamedTo && f.renamedTo.stringValue) return { renamedTo:f.renamedTo.stringValue }; const em = f.authEmail && f.authEmail.stringValue; if (em) return em; }
+  } catch(e){}
+  try { const snap = await withTimeout(getDoc(doc(fdb, "usernames", user)), 6000); if (!snap.exists()) return null; const d = snap.data(); return d.renamedTo ? { renamedTo:d.renamedTo } : (d.authEmail || undefined); } catch(e){ return undefined; }
+}
 function renderLogin(){
   app.innerHTML = `<div class="main"><div class="login"><div class="mark"><b>3X</b> JOB BOARD</div><div class="tag">Sign in to run today's checklists.</div>
-    <div class="card stack"><div class="field"><label>Username</label><input id="l_user" autocapitalize="none" autocomplete="username"></div><div class="field"><label>Password</label><input id="l_pw" type="password" autocomplete="current-password"></div><div class="err" id="l_err"></div><button class="btn primary" id="l_go">Sign in</button></div><div class="hint">Accounts are created by the owner in Team. Same username and password on every phone.</div></div></div>`;
+    <div class="card stack"><div class="field"><label>Username</label><input id="l_user" autocapitalize="none" autocomplete="username" value="${esc(ui.loginUser || "")}"></div><div class="field"><label>Password</label><input id="l_pw" type="password" autocomplete="current-password"></div><div class="err" id="l_err"></div><button class="btn primary" id="l_go">Sign in</button></div><div class="hint">Accounts are created by the owner in Team. Same username and password on every phone.</div></div></div>`;
   const tryLogin = async () => {
     const user = cleanUser($("#l_user").value), pw = $("#l_pw").value; const b = $("#l_go"); if (!user || !pw) return;
     b.disabled = true; b.textContent = "Signing in…"; $("#l_err").textContent = "";
-    const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code:"timeout" }), ms))]);
     try {
-      try { await signInWithEmailAndPassword(auth, authEmailFor(user, 1), pw); } // most accounts: no database lookup needed
-      catch(e1) {
-        if (!/invalid-credential|invalid-login-credentials|user-not-found|wrong-password/.test(e1.code || "")) throw e1;
-        let email = null; try { const snap = await withTimeout(getDoc(doc(fdb, "usernames", user)), 10000); if (snap.exists()) email = snap.data().authEmail; } catch(e2){ if (e2.code === "timeout") throw { code:"auth/network-request-failed" }; }
-        if (!email || email === authEmailFor(user, 1)) throw e1;
-        await signInWithEmailAndPassword(auth, email, pw);
-      }
+      // v7.1: ask which login is CURRENT for this username before trying a password. A password reset moves the username to a new login, and trying the original one first could land on a retired login.
+      const first = authEmailFor(user, 1), bad = e => /invalid-credential|invalid-login-credentials|user-not-found|wrong-password/.test((e && e.code) || "");
+      const current = await currentAuthEmail(user); // string = current login · null = no such username · undefined = could not check · {renamedTo}
+      if (current && current.renamedTo) { $("#l_err").textContent = `That username changed to "${current.renamedTo}". Sign in with ${current.renamedTo}.`; $("#l_user").value = current.renamedTo; b.disabled = false; b.textContent = "Sign in"; return; }
+      const order = current ? [current] : current === null ? [first] : [...new Set([rememberedLogin(user), first].filter(Boolean))];
+      let ok = false, lastErr = null;
+      for (const email of order) { try { await signInWithEmailAndPassword(auth, email, pw); rememberLogin(user, email); ok = true; break; } catch(e1){ lastErr = e1; if (!bad(e1)) throw e1; } }
+      if (!ok) throw lastErr;
       renderSplash("Signed in · loading your board…");
     }
     catch(e){ $("#l_err").textContent = authErr(e); b.disabled = false; b.textContent = "Sign in"; }
@@ -1318,20 +1338,44 @@ async function createCrewAccount(name, username, role, pw){ // owner creates a s
   const cred = await create2(auth2, email, pw); const uidv = cred.user.uid; await out2(auth2);
   return { uid:uidv, email, n };
 }
+// a new sign-in for a team member: same person, same jobs, new username and/or password (Firebase can't change a password or username from here, so the person moves to a fresh login)
+async function freshSignIn(u, user2, pw){
+  if (pw.length < 6) { toast("Password needs 6+ characters"); return; }
+  const self = me() && u.id === me().id;
+  try {
+    const r = await createCrewAccount(u.name, user2, u.role, pw); const batch = writeBatch(fdb);
+    batch.set(doc(fdb, "users", r.uid), { name:u.name, username:user2, role:u.role, active:true, authEmail:r.email, createdAt:Date.now(), replaces:u.id });
+    batch.set(doc(fdb, "usernames", user2), { uid:r.uid, authEmail:r.email, n:r.n });
+    if (user2 !== u.username) batch.update(doc(fdb, "usernames", u.username), { renamedTo:user2 });
+    batch.update(doc(fdb, "users", u.id), { active:false, replacedBy:r.uid });
+    await batch.commit(); ui.editUser = null;
+    if (self) { ui.loginUser = user2; toast(`Done · sign in as ${user2} with the new password`); setTimeout(() => fbSignOut(auth), 900); return; } // your jobs move over on your next sign-in
+    DB.jobs.filter(j => j.leadId === u.id || (j.techIds || []).includes(u.id)).forEach(j => { if (j.leadId === u.id) j.leadId = r.uid; j.techIds = (j.techIds || []).map(x => x === u.id ? r.uid : x); saveJob(j); });
+    toast(user2 !== u.username ? `${u.name.split(" ")[0]} now signs in as ${user2}` : "Password reset");
+  } catch(e){ toast(authErr(e)); }
+}
 function renderTeam(){
   if (!isOwner()) return go("home"); const ed = ui.editUser;
   const stats = u => { const led = DB.jobs.filter(j => j.status === "done" && j.leadId === u.id && jobTotal(j) != null); const worked = DB.jobs.filter(j => j.status === "done" && j.techIds.includes(u.id)).length; const avg = led.length ? led.reduce((a,j) => a + jobTotal(j), 0)/led.length : null; return `${led.length} led${worked ? ` · ${worked} as tech` : ""}${avg ? ` · ${fmtD(avg)} avg` : ""}`; };
   const users = DB.users.filter(u => u.active !== false);
   app.innerHTML = topbar("Team", "Same sign-in on every phone", "") +
    `<div class="main"><div class="stack"><div class="card">${users.map(u => `<div class="rowitem"><div><div class="n">${esc(u.name)} <span class="pill ${u.role === "owner" ? "dark" : ""}">${ROLES[u.role]}</span></div><div class="s">@${esc(u.username)} · ${stats(u)}</div></div><button class="btn small ghost" data-edit="${u.id}">${ed === u.id ? "Close" : "Edit"}</button></div>
-        ${ed === u.id ? `<div class="editrow"><div class="stack"><div class="grid2"><div class="field"><label>Name</label><input id="e_name" value="${esc(u.name)}"></div><div class="field"><label>Role</label><select id="e_role" ${u.role === "owner" ? "disabled" : ""}>${Object.entries(ROLES).filter(([k]) => k !== "owner" || u.role === "owner").map(([k,v]) => `<option value="${k}" ${u.role === k ? "selected" : ""}>${v}</option>`).join("")}</select></div></div><div class="field"><label>Username</label><input id="e_user" value="${esc(u.username)}" disabled></div><div class="err" id="e_err"></div><div class="grid2"><button class="btn primary" id="e_save">Save changes</button><button class="btn ghost" id="e_pw">Reset password</button></div>${u.role !== "owner" ? `<button class="btn ghost danger" id="e_rm">Remove ${esc(u.name.split(" ")[0])} from the team</button>` : ""}</div></div>` : ""}`).join("")}</div>
+        ${ed === u.id ? `<div class="editrow"><div class="stack"><div class="grid2"><div class="field"><label>Name</label><input id="e_name" value="${esc(u.name)}"></div><div class="field"><label>Role</label><select id="e_role" ${u.role === "owner" ? "disabled" : ""}>${Object.entries(ROLES).filter(([k]) => k !== "owner" || u.role === "owner").map(([k,v]) => `<option value="${k}" ${u.role === k ? "selected" : ""}>${v}</option>`).join("")}</select></div></div><div class="field"><label>Username</label><input id="e_user" value="${esc(u.username)}" autocapitalize="none" autocomplete="off"></div><div class="err" id="e_err"></div><div class="grid2"><button class="btn primary" id="e_save">Save changes</button><button class="btn ghost" id="e_pw">Reset password</button></div>${u.role !== "owner" ? `<button class="btn ghost danger" id="e_rm">Remove ${esc(u.name.split(" ")[0])} from the team</button>` : ""}</div></div>` : ""}`).join("")}</div>
      <div class="sect-title"><h2>Add a team member</h2></div>
-     <div class="card" style="padding:14px"><div class="stack"><div class="grid2"><div class="field"><label>Name</label><input id="t_name" placeholder="Joe Blow"></div><div class="field"><label>Role</label><select id="t_role"><option value="lead">Team Lead</option><option value="tech">Technician</option></select></div></div><div class="grid2"><div class="field"><label>Username</label><input id="t_user" autocapitalize="none" placeholder="joe"></div><div class="field"><label>Password</label><input id="t_pw" type="password" placeholder="6+ characters"></div></div><div class="err" id="t_err"></div><button class="btn primary" id="t_add">Add member</button></div></div>
+     <div class="card" style="padding:14px"><div class="stack"><div class="grid2"><div class="field"><label>Name</label><input id="t_name" placeholder="Joe Blow"></div><div class="field"><label>Role</label><select id="t_role"><option value="lead">Team Lead</option><option value="tech">Technician</option></select></div></div><div class="grid2"><div class="field"><label>Username</label><input id="t_user" autocapitalize="none" placeholder="joeb"></div><div class="field"><label>Password</label><input id="t_pw" type="password" placeholder="6+ characters"></div></div><div class="err" id="t_err"></div><button class="btn primary" id="t_add">Add member</button></div></div>
      <div class="hint">Accounts are shared. Anyone you add can sign in on any phone with the app link.</div></div></div>`;
   wireNav(); app.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { ui.editUser = ui.editUser === b.dataset.edit ? null : b.dataset.edit; redraw(renderTeam); });
   if (ed) { const u = DB.users.find(x => x.id === ed);
-    $("#e_save").onclick = async () => { const name = $("#e_name").value.trim(), role = $("#e_role").value; if (!name) { $("#e_err").textContent = "Name is required."; return; } try { await updateDoc(doc(fdb, "users", u.id), { name, ...(u.role !== "owner" ? { role } : {}) }); u.name = name; if (u.role !== "owner") u.role = role; ui.editUser = null; toast("Saved"); redraw(renderTeam); } catch(e){ $("#e_err").textContent = authErr(e); } };
-    $("#e_pw").onclick = () => textSheet({ title:`New password · ${esc(u.name)}`, placeholder:"At least 6 characters", saveLabel:"Set password", hint:"Sets a fresh sign-in for this username. Their old password stops working.", onSave: async pw => { if (pw.length < 6) { toast("Password needs 6+ characters"); return; } try { const r = await createCrewAccount(u.name, u.username, u.role, pw); const batch = writeBatch(fdb); batch.set(doc(fdb, "users", r.uid), { name:u.name, username:u.username, role:u.role, active:true, authEmail:r.email, createdAt:Date.now(), replaces:u.id }); batch.update(doc(fdb, "users", u.id), { active:false, replacedBy:r.uid }); batch.set(doc(fdb, "usernames", u.username), { uid:r.uid, authEmail:r.email, n:r.n }); await batch.commit(); DB.jobs.filter(j => j.leadId === u.id || j.techIds.includes(u.id)).forEach(j => { if (j.leadId === u.id) j.leadId = r.uid; j.techIds = j.techIds.map(x => x === u.id ? r.uid : x); saveJob(j); }); ui.editUser = null; toast("Password reset"); } catch(e){ toast(authErr(e)); } } });
+    $("#e_save").onclick = async () => {
+      const name = $("#e_name").value.trim(), role = $("#e_role").value, user2 = cleanUser($("#e_user").value);
+      if (!name) { $("#e_err").textContent = "Name is required."; return; }
+      if (user2.length < 2) { $("#e_err").textContent = "Username needs at least 2 letters."; return; }
+      if (user2 !== u.username && DB.users.some(x => x.username === user2 && x.active !== false && x.id !== u.id)) { $("#e_err").textContent = `"${user2}" is already someone's username.`; return; }
+      try { await updateDoc(doc(fdb, "users", u.id), { name, ...(u.role !== "owner" ? { role } : {}) }); u.name = name; if (u.role !== "owner") u.role = role; } catch(e){ $("#e_err").textContent = authErr(e); return; }
+      if (user2 === u.username) { ui.editUser = null; toast("Saved"); redraw(renderTeam); return; }
+      textSheet({ title:`New username · ${esc(u.name)}`, placeholder:"Password for " + user2 + " · 6+ characters", saveLabel:`Set ${esc(user2)}`, hint:`Changing the username makes a fresh sign-in. "${esc(u.username)}" stops working and "${esc(user2)}" signs in with the password you type here.${u.id === me().id ? " You'll be signed out and sign back in with it." : ""}`, onSave: pw => freshSignIn(u, user2, pw) });
+    };
+    $("#e_pw").onclick = () => textSheet({ title:`New password · ${esc(u.name)}`, placeholder:"At least 6 characters", saveLabel:"Set password", hint:`Sets a fresh sign-in for ${esc(u.username)}. Their old password stops working.${u.id === me().id ? " You'll be signed out and sign back in with it." : ""}`, onSave: pw => freshSignIn(u, u.username, pw) });
     const rm = $("#e_rm"); if (rm) rm.onclick = () => confirmSheet({ title:`Remove ${esc(u.name)}?`, text:"They won't be able to sign in anywhere. Their past jobs stay on record.", ok:"Remove", danger:true, onOk: async () => { try { await updateDoc(doc(fdb, "users", u.id), { active:false }); ui.editUser = null; toast("Removed"); } catch(e){ toast(authErr(e)); } } }); }
   $("#t_add").onclick = async () => {
     const name = $("#t_name").value.trim(), user = cleanUser($("#t_user").value), pw = $("#t_pw").value, role = $("#t_role").value; const b = $("#t_add");
@@ -1352,7 +1396,7 @@ function renderSettings(){
      <div class="card" style="padding:14px"><div class="stack"><div class="field"><label>Appearance</label><div class="seg">${["auto","light","dark"].map(t => `<button class="${DB.theme === t ? "on" : ""}" data-theme="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div></div><button class="btn ghost" id="signout">Sign out</button></div></div>
      <div class="sect-title"><h2>Data</h2></div>
      <div class="card" style="padding:14px"><div class="stack"><div style="color:var(--muted);font-size:13px">Jobs and accounts live in the shared 3X database and sync to every signed-in phone. Export a copy any time.</div>${isOwner() ? `<button class="btn ghost" id="reseed">Refresh client list from the master sheet</button>` : ""}<div class="grid2"><button class="btn" id="export">Export a copy</button>${localLegacy() && isOwner() ? `<button class="btn" id="import">Upload this phone's old jobs</button>` : `<button class="btn" disabled>Nothing to upload</button>`}</div></div></div>
-     <div class="hint">3X Job Board v7 · synced · checklists rev 09/11/2026 · works offline once opened · add to Home Screen for full-screen use</div></div></div>`;
+     <div class="hint">3X Job Board v7.2 · synced · checklists rev 09/11/2026 · works offline once opened · add to Home Screen for full-screen use</div></div></div>`;
   wireNav(); app.querySelectorAll("[data-theme]").forEach(b => b.onclick = () => { DB.theme = b.dataset.theme; save(); applyTheme(); redraw(renderSettings); });
   $("#signout").onclick = () => fbSignOut(auth);
   $("#export").onclick = exportBackup;
@@ -1389,9 +1433,17 @@ function subscribe(){
   unsubJobs = onSnapshot(query(collection(fdb, "jobs"), orderBy("createdAt")), snap => { DB.jobs = snap.docs.map(d => d.data()); DB.jobsReady = true; checkReady(); }, e => toast("Job sync error: " + e.code));
   unsubClients = onSnapshot(collection(fdb, "clients"), snap => { DB.clients = snap.docs.map(d => ({ id:d.id, ...d.data() })).sort((a,b) => a.name.localeCompare(b.name)); DB.clientsReady = true; if (!snap.metadata.fromCache && isOwner() && !DB.seeding && (!DB.clients.length || (DB.seedVersion || 0) < SEED_VERSION)) { DB.seeding = true; seedClients().then(n => { DB.seedVersion = SEED_VERSION; save(); if (n) toast(`Client list updated · ${n} client${n === 1 ? "" : "s"}`); }).catch(e => { DB.seeding = false; toast("Client list: " + (e.code || e.message)); }); } if (ui.screen === "newjob" && !$("#sheet")) redraw(renderNewJob); if ((ui.screen === "clients" || (ui.screen === "client" && !ui.clientEdit)) && !$("#sheet")) render(); }, e => toast("Client sync error: " + e.code));
 }
-function unsubscribe(){ if (unsubUsers) unsubUsers(); if (unsubJobs) unsubJobs(); if (unsubClients) unsubClients(); unsubUsers = unsubJobs = unsubClients = null; DB.users = []; DB.jobs = []; DB.clients = []; DB.usersReady = DB.jobsReady = DB.clientsReady = false; }
+function unsubscribe(){ adoptedJobs = false; if (unsubUsers) unsubUsers(); if (unsubJobs) unsubJobs(); if (unsubClients) unsubClients(); unsubUsers = unsubJobs = unsubClients = null; DB.users = []; DB.jobs = []; DB.clients = []; DB.usersReady = DB.jobsReady = DB.clientsReady = false; }
+// a login that replaced an older one outside the app (owner recovery in the console): carry that person's jobs over to the new login, once per session
+let adoptedJobs = false;
+function adoptReplacedJobs(){
+  const u = me(); if (adoptedJobs || !u || !u.replaces || !DB.jobsReady) return; adoptedJobs = true;
+  const olds = []; for (let x = u.replaces; x && !olds.includes(x) && x !== u.id; x = (DB.users.find(z => z.id === x) || {}).replaces) olds.push(x); // every earlier login of this person
+  DB.jobs.filter(j => olds.includes(j.leadId) || (j.techIds || []).some(x => olds.includes(x))).forEach(j => { if (olds.includes(j.leadId)) j.leadId = u.id; j.techIds = (j.techIds || []).map(x => olds.includes(x) ? u.id : x).filter((x, i, a) => x !== j.leadId && a.indexOf(x) === i); saveJob(j); });
+}
 function checkReady(){
   if (!DB.usersReady) return;
+  adoptReplacedJobs();
   if (!DB.ready) { DB.ready = true; ui.screen = me() ? "home" : ui.screen; render(); }
   else onRemote();
   if (me() && isOwner() && localLegacy() && !DB.offeredLegacy) { DB.offeredLegacy = true; setTimeout(offerLegacyUpload, 800); }
