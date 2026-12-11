@@ -1379,11 +1379,14 @@ function renderTeam(){
     const rm = $("#e_rm"); if (rm) rm.onclick = () => confirmSheet({ title:`Remove ${esc(u.name)}?`, text:"They won't be able to sign in anywhere. Their past jobs stay on record.", ok:"Remove", danger:true, onOk: async () => { try { await updateDoc(doc(fdb, "users", u.id), { active:false }); ui.editUser = null; toast("Removed"); } catch(e){ toast(authErr(e)); } } }); }
   $("#t_add").onclick = async () => {
     const name = $("#t_name").value.trim(), user = cleanUser($("#t_user").value), pw = $("#t_pw").value, role = $("#t_role").value; const b = $("#t_add");
-    if (!name || !user || pw.length < 6) { $("#t_err").textContent = "Name, username and a 6+ character password are required."; return; }
-    if (DB.users.some(x => x.username === user && x.active !== false)) { $("#t_err").textContent = "That username is taken."; return; }
-    b.disabled = true; $("#t_err").textContent = "";
-    try { const r = await createCrewAccount(name, user, role, pw); const batch = writeBatch(fdb); batch.set(doc(fdb, "users", r.uid), { name, username:user, role, active:true, authEmail:r.email, createdAt:Date.now() }); batch.set(doc(fdb, "usernames", user), { uid:r.uid, authEmail:r.email, n:r.n }); await batch.commit(); toast(name + " added — they can sign in now"); }
-    catch(e){ $("#t_err").textContent = authErr(e); b.disabled = false; }
+    const fail = m => { $("#t_err").textContent = m; toast(m); b.disabled = false; b.textContent = "Add member"; };
+    if (!name) return fail("Type their name.");
+    if (user.length < 2) return fail("Type a username.");
+    if (pw.length < 6) return fail("Password needs at least 6 characters.");
+    if (DB.users.some(x => x.username === user && x.active !== false)) return fail(`"${user}" is already someone's username.`);
+    b.disabled = true; b.textContent = "Adding…"; $("#t_err").textContent = "";
+    try { const r = await createCrewAccount(name, user, role, pw); const batch = writeBatch(fdb); batch.set(doc(fdb, "users", r.uid), { name, username:user, role, active:true, authEmail:r.email, createdAt:Date.now() }); batch.set(doc(fdb, "usernames", user), { uid:r.uid, authEmail:r.email, n:r.n }); await batch.commit(); ["t_name","t_user","t_pw"].forEach(id => $("#" + id).value = ""); toast(`${name} added · signs in as ${user}`); redraw(renderTeam); }
+    catch(e){ fail(e.code === "auth/email-already-in-use" ? `A sign-in for "${user}" already exists. Try "${user}2" or tell Claude.` : authErr(e)); }
   };
 }
 
@@ -1396,7 +1399,7 @@ function renderSettings(){
      <div class="card" style="padding:14px"><div class="stack"><div class="field"><label>Appearance</label><div class="seg">${["auto","light","dark"].map(t => `<button class="${DB.theme === t ? "on" : ""}" data-theme="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div></div><button class="btn ghost" id="signout">Sign out</button></div></div>
      <div class="sect-title"><h2>Data</h2></div>
      <div class="card" style="padding:14px"><div class="stack"><div style="color:var(--muted);font-size:13px">Jobs and accounts live in the shared 3X database and sync to every signed-in phone. Export a copy any time.</div>${isOwner() ? `<button class="btn ghost" id="reseed">Refresh client list from the master sheet</button>` : ""}<div class="grid2"><button class="btn" id="export">Export a copy</button>${localLegacy() && isOwner() ? `<button class="btn" id="import">Upload this phone's old jobs</button>` : `<button class="btn" disabled>Nothing to upload</button>`}</div></div></div>
-     <div class="hint">3X Job Board v7.2 · synced · checklists rev 09/11/2026 · works offline once opened · add to Home Screen for full-screen use</div></div></div>`;
+     <div class="hint">3X Job Board v7.3 · synced · checklists rev 09/11/2026 · works offline once opened · add to Home Screen for full-screen use</div></div></div>`;
   wireNav(); app.querySelectorAll("[data-theme]").forEach(b => b.onclick = () => { DB.theme = b.dataset.theme; save(); applyTheme(); redraw(renderSettings); });
   $("#signout").onclick = () => fbSignOut(auth);
   $("#export").onclick = exportBackup;
@@ -1422,7 +1425,8 @@ function offerLegacyUpload(){
 let unsubUsers = null, unsubJobs = null, unsubClients = null, pendingRemote = false;
 function onRemote(){
   const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
-  if ($("#sheet") || typing) { pendingRemote = true; return; }
+  const teamDraft = ui.screen === "team" && ["t_name","t_user","t_pw"].some(id => { const el = $("#" + id); return el && el.value; });
+  if ($("#sheet") || typing || teamDraft) { pendingRemote = true; return; }
   pendingRemote = false;
   if (ui.screen === "job") redraw(renderJob);
   else if (ui.screen !== "newjob") render();
