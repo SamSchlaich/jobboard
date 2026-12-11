@@ -1,0 +1,1472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<title>3X Job Board · v7.3</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --red:#EF1A2D; --red-ink:#C4101F; --ink:#0A0A0A;
+    --bg:#F3F3F5; --surface:#FFFFFF; --surface-2:#F8F8FA; --line:#E3E3E8; --line-2:#D3D3DA;
+    --text:#18181B; --muted:#6E6E78; --faint:#A0A0AA;
+    --good:#1B7A3A; --good-bg:#E6F4EA; --warn:#B45309; --warn-bg:#FEF3E2; --bad:#B91C1C;
+    --band:#0A0A0A; --band-text:#FAFAFA; --band-sub:#B8B8C0; --band-done:#123D22;
+    --chip:#ECECF0; --shadow:0 1px 2px rgba(10,10,10,.06), 0 4px 14px rgba(10,10,10,.05);
+    --focus:#0A0A0A;
+    --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#111114; --surface:#1B1B1F; --surface-2:#232328; --line:#2B2B31; --line-2:#3A3A42;
+      --text:#F2F2F4; --muted:#A2A2AC; --faint:#6C6C76;
+      --good:#5CC27A; --good-bg:#15301E; --warn:#F2B04C; --warn-bg:#3A2A10; --bad:#F26B6B;
+      --band:#000000; --band-text:#FAFAFA; --band-sub:#9C9CA6; --band-done:#0F2E1A; --chip:#2A2A30;
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.35); --focus:#FFFFFF;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#111114; --surface:#1B1B1F; --surface-2:#232328; --line:#2B2B31; --line-2:#3A3A42;
+    --text:#F2F2F4; --muted:#A2A2AC; --faint:#6C6C76;
+    --good:#5CC27A; --good-bg:#15301E; --warn:#F2B04C; --warn-bg:#3A2A10; --bad:#F26B6B;
+    --band:#000000; --band-text:#FAFAFA; --band-sub:#9C9CA6; --band-done:#0F2E1A; --chip:#2A2A30;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.35); --focus:#FFFFFF;
+    color-scheme: dark;
+  }
+
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:'Barlow', -apple-system, 'Segoe UI', Arial, sans-serif; font-size:15px; line-height:1.4; overscroll-behavior-y:none; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  button { cursor:pointer; min-height:44px; }
+  h1,h2,h3 { margin:0; font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif; text-wrap:balance; }
+  .num { font-variant-numeric: tabular-nums; }
+  .eyebrow { font-family:'Barlow Condensed',Arial,sans-serif; font-weight:700; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  :focus-visible { outline:2px solid var(--red); outline-offset:2px; }
+  button, .jobcard, .band, .step, .pickitem, .rowitem, .carchip, .tab, .choice, .stat { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  .btn, .tbtn, .choice, .pickitem, .rowitem, .stat, .phasebtn, .notebtn, .carchip, .reasons button, .sw-actions button, .actionbar button { transition:transform .08s ease, filter .08s ease, opacity .08s ease; }
+  .btn:active, .tbtn:active, .choice:active, .pickitem:active, .reasons button:active, .actionbar button:active, .phasebtn:active, .notebtn:active, .carchip:active, .sw-actions button:active { transform:scale(.97); filter:brightness(.92); }
+  .rowitem:active, .stat:active, .band:active { filter:brightness(.9); }
+  .jobcard:active { filter:brightness(.94); }
+  .main.enter { animation:screenIn .18s ease-out; }
+  @keyframes screenIn { from { opacity:0; transform:translateX(14px); } to { opacity:1; transform:none; } }
+  .main.enter-back { animation:screenBack .18s ease-out; }
+  @keyframes screenBack { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+
+  /* ---------- app frame ---------- */
+  #app { display:flex; flex-direction:column; height:100dvh; }
+  #app > * { flex-shrink:0; }
+  .topbar { background:var(--ink); color:#FAFAFA; padding:calc(10px + var(--safe-t)) 14px 10px; }
+  .topbar .brand { font-family:'Barlow Condensed',Arial,sans-serif; font-weight:800; font-size:12px; letter-spacing:.16em; }
+  .topbar .row.top, .jobtop .row.top { min-height:40px; margin-bottom:2px; }
+  .backbtn { display:inline-flex; align-items:center; gap:4px; background:none; border:none; color:#FAFAFA; font-weight:700; font-size:15px; padding:6px 10px 6px 0; min-height:40px; margin-left:-2px; }
+  .backbtn span { font-size:26px; line-height:1; color:var(--red); margin-top:-3px; }
+  .topbar .brand b { color:var(--red); }
+  .topbar .row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .topbar h1 { font-size:22px; font-weight:700; letter-spacing:.01em; line-height:1.1; margin-top:2px; }
+  .topbar .sub { color:#A9A9B3; font-size:12.5px; margin-top:2px; }
+  .topbar .tbtn { background:#232328; color:#FAFAFA; border:1px solid #33333A; border-radius:8px; padding:6px 12px; font-weight:600; font-size:13px; white-space:nowrap; min-height:40px; }
+  .topbar .who { display:inline-flex; align-items:center; gap:6px; background:#232328; border:1px solid #33333A; border-radius:999px; padding:3px 10px 3px 4px; font-size:12.5px; font-weight:600; color:#D6D6DC; }
+  .topbar .who i { width:22px; height:22px; border-radius:50%; background:var(--red); color:#fff; display:grid; place-items:center; font-style:normal; font-weight:800; font-size:11px; }
+  .main { flex:1 1 auto !important; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:14px 12px calc(96px + var(--safe-b)); }
+  .main.noscroll { overflow:hidden; padding:0; display:flex; flex-direction:column; }
+  .actionbar { position:fixed; left:0; right:0; bottom:0; background:var(--surface); border-top:1px solid var(--line); padding:10px 12px calc(10px + var(--safe-b)); display:flex; gap:10px; z-index:20; }
+  .actionbar button { flex:1; padding:13px 12px; border:none; border-radius:10px; font-size:15px; font-weight:700; background:var(--chip); color:var(--text); }
+  .actionbar button.primary { background:var(--red); color:#fff; }
+  .actionbar button.narrow { flex:0 0 auto; padding-inline:16px; }
+
+  /* ---------- generic ---------- */
+  .card { background:var(--surface); border-radius:12px; box-shadow:var(--shadow); overflow:hidden; }
+  .stack { display:flex; flex-direction:column; gap:12px; }
+  .field { display:flex; flex-direction:column; gap:5px; min-width:0; }
+  .field label { font-size:12.5px; font-weight:600; color:var(--muted); }
+  .field input, .field select, .field textarea { width:100%; min-width:0; max-width:100%; padding:11px 12px; border:1px solid var(--line-2); border-radius:9px; background:var(--surface); font-size:16px; -webkit-appearance:none; appearance:none; min-height:46px; }
+  .field select { background-image:linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position:calc(100% - 18px) 20px, calc(100% - 13px) 20px; background-size:5px 5px; background-repeat:no-repeat; padding-right:32px; }
+  .field textarea { min-height:84px; resize:vertical; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width: 440px) { .grid2 { grid-template-columns:1fr; } }
+  .btn { padding:12px 14px; border:none; border-radius:10px; font-weight:700; font-size:15px; background:var(--chip); color:var(--text); }
+  .btn.primary { background:var(--red); color:#fff; }
+  .btn.ghost { background:transparent; border:1px solid var(--line-2); }
+  .btn.small { padding:8px 12px; font-size:13px; border-radius:8px; min-height:44px; }
+  .btn.danger { color:var(--bad); }
+  .btn:disabled { opacity:.45; }
+  .pill { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:600; background:var(--chip); color:var(--muted); white-space:nowrap; }
+  .pill.good { background:var(--good-bg); color:var(--good); }
+  .pill.warn { background:var(--warn-bg); color:var(--warn); }
+  .pill.dark { background:var(--ink); color:#fff; }
+  .sect-title { display:flex; align-items:baseline; justify-content:space-between; margin:6px 2px 8px; }
+  .sect-title h2 { font-size:19px; font-weight:700; letter-spacing:.02em; }
+  .empty { padding:26px 16px; text-align:center; color:var(--muted); font-size:14px; }
+  .toast { position:fixed; left:50%; bottom:calc(104px + var(--safe-b)); transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px; border-radius:10px; font-weight:600; font-size:14px; z-index:60; box-shadow:var(--shadow); opacity:0; transition:opacity .2s; pointer-events:none; max-width:92vw; text-align:center; }
+  .toast.show { opacity:1; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; }
+  .choice { padding:9px 12px; border-radius:9px; border:1px solid var(--line-2); background:var(--surface); font-weight:600; font-size:14px; text-align:left; }
+  .choice.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .choice small { display:block; font-weight:500; font-size:11.5px; color:var(--muted); }
+  .choice.on small { color:#B8B8C0; }
+  .hint { color:var(--muted); font-size:12.5px; text-align:center; padding:6px 10px 0; font-style:italic; }
+  .pick { width:100%; text-align:left; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:11px 12px; border:1px solid var(--line-2); border-radius:9px; background:var(--surface); font-size:16px; color:var(--faint); min-height:46px; }
+  .pick.set { color:var(--text); font-weight:600; }
+  .pick:disabled { opacity:.5; }
+  .pick .chev { color:var(--muted); font-size:13px; }
+  .pickq { width:100%; padding:12px; border:1px solid var(--line-2); border-radius:10px; background:var(--surface-2); font-size:17px; min-height:48px; margin-bottom:8px; }
+  .picklist { max-height:52dvh; overflow-y:auto; display:flex; flex-direction:column; gap:6px; }
+  .pickitem { text-align:left; padding:11px 13px; border:1px solid var(--line); border-radius:10px; background:var(--surface); min-height:48px; }
+  .pickitem b { display:block; font-size:15.5px; }
+  .pickitem small { color:var(--muted); font-size:12px; }
+  .pickitem.new { border-color:var(--red); } .pickitem.new b { color:var(--red); }
+  .ckcar .ckhead { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 6px; }
+  .ckcar .ckt { background:none; border:none; text-align:left; padding:0; color:inherit; min-height:0; }
+  .ckcar .ckt h3 { font-size:20px; font-weight:700; line-height:1.05; }
+  .ckcar .ckt .s { color:var(--muted); font-size:12.5px; margin-top:2px; }
+  .ckline { display:flex; align-items:center; gap:8px; padding:8px 10px 8px 14px; border-top:1px solid var(--line); }
+  .ckline .ckmain { flex:1; min-width:0; display:flex; align-items:center; gap:10px; background:none; border:none; text-align:left; padding:0; color:inherit; }
+  .ckline .ckmain b { display:block; font-family:'Barlow Condensed',Arial,sans-serif; font-weight:700; letter-spacing:.03em; text-transform:uppercase; font-size:15px; }
+  .ckline .ckmain small { display:block; color:var(--muted); font-size:12px; }
+  .ckline .dot { flex:0 0 10px; height:10px; border-radius:50%; background:var(--faint); }
+  .ckline.run .dot { background:var(--good); box-shadow:0 0 0 3px var(--good-bg); }
+  .ckline.pause .dot { background:var(--warn); box-shadow:0 0 0 3px var(--warn-bg); }
+  .ckline.done .dot { background:var(--good); }
+  .ckline.pause .ckmain small { color:var(--warn); }
+  .ckline .btn.small { flex:0 0 auto; min-width:78px; }
+  .ckchips { display:flex; gap:5px; flex:0 0 auto; }
+  .chip { width:38px; height:38px; border-radius:50%; border:2px solid var(--line-2); background:var(--surface); font-family:'Barlow Condensed',Arial,sans-serif; font-weight:800; font-size:13px; color:var(--muted); min-height:38px; padding:0; }
+  .chip.on { background:var(--red); border-color:var(--red); color:#fff; }
+  .ckfoot { display:flex; gap:8px; padding:8px 14px 12px; border-top:1px solid var(--line); }
+  .clockline .who { display:block; font-size:12px; color:var(--muted); font-weight:500; }
+  .kvrow { display:grid; grid-template-columns:96px 1fr; gap:8px; font-size:14.5px; padding:4px 0; border-bottom:1px solid var(--line); }
+  .kvrow:last-of-type { border-bottom:none; }
+  .kvrow b { color:var(--muted); font-weight:600; font-size:13px; }
+  .warnbar { background:var(--warn-bg); color:var(--warn); padding:10px 14px; font-size:13px; font-weight:600; border-bottom:1px solid var(--line); }
+
+  /* ---------- sheets (replace browser pop-ups) ---------- */
+  .sheetwrap { position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:40; display:flex; align-items:flex-end; animation:dimIn .18s ease-out; }
+  .sheetwrap.out { animation:dimOut .16s ease-in forwards; }
+  .sheetwrap.out .sheet { animation:sheetOut .16s ease-in forwards; }
+  @keyframes dimIn { from { background:rgba(0,0,0,0); } to { background:rgba(0,0,0,.55); } }
+  @keyframes dimOut { to { background:rgba(0,0,0,0); } }
+  .sheet { background:var(--bg); width:100%; max-height:88dvh; border-radius:16px 16px 0 0; display:flex; flex-direction:column; animation:sheetIn .22s cubic-bezier(.2,.8,.2,1); }
+  .sheet::before { content:""; display:block; width:38px; height:4px; border-radius:2px; background:var(--line-2); margin:8px auto -4px; }
+  @keyframes sheetIn { from { transform:translateY(100%); } to { transform:none; } }
+  @keyframes sheetOut { to { transform:translateY(100%); } }
+  .sheet .sh { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px 10px; }
+  .sheet .sh h2 { font-size:21px; font-weight:800; letter-spacing:.02em; text-transform:uppercase; }
+  .sheet .sb { overflow-y:auto; padding:0 12px calc(16px + var(--safe-b)); }
+  .notegroup { background:var(--surface); border-radius:12px; box-shadow:var(--shadow); padding:12px 13px; margin-bottom:12px; }
+  .notegroup h3 { font-size:17px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; margin-bottom:8px; }
+  .notegroup h3 em { color:var(--red); font-style:normal; }
+  .noteline { display:flex; gap:10px; align-items:flex-start; padding:7px 0; border-top:1px solid var(--line); font-size:13.5px; }
+  .noteline:first-of-type { border-top:none; }
+  .noteline .w { flex:0 0 auto; color:var(--muted); font-weight:600; font-size:12px; white-space:nowrap; margin-top:1px; }
+  .noteline .t { flex:1; min-width:0; }
+  .noteline .t small { display:block; color:var(--faint); font-size:11.5px; }
+  .noteline button { border:none; background:var(--chip); color:var(--muted); font-size:12px; font-weight:600; border-radius:6px; padding:2px 10px; min-height:32px; }
+  .notegroup textarea { width:100%; min-height:72px; border:1px solid var(--line-2); border-radius:9px; padding:10px; font-size:16px; background:var(--surface-2); }
+  .reasons { display:flex; flex-direction:column; gap:8px; }
+  .reasons button { text-align:left; padding:12px 14px; border:1px solid var(--line-2); border-radius:10px; background:var(--surface); font-weight:600; font-size:15px; }
+  .reasons button small { display:block; font-weight:500; font-size:12px; color:var(--muted); }
+  .sheetbtns { display:flex; gap:8px; margin-top:10px; }
+  .sheetbtns .btn { flex:1; }
+  .timein { width:100%; font-size:28px; font-family:'Barlow Condensed',Arial,sans-serif; font-weight:700; padding:10px 12px; border:1px solid var(--line-2); border-radius:10px; background:var(--surface); text-align:center; min-height:56px; }
+
+  /* ---------- login ---------- */
+  .login { max-width:420px; margin:0 auto; padding-top:8vh; }
+  .login .mark { font-family:'Barlow Condensed',Arial,sans-serif; font-weight:800; font-size:44px; letter-spacing:.06em; line-height:1; }
+  .login .mark b { color:var(--red); }
+  .login .tag { color:var(--muted); font-size:13px; margin:4px 0 22px; }
+  .login .card { padding:18px 16px; }
+  .err { color:var(--bad); font-size:13.5px; font-weight:600; min-height:18px; }
+
+  /* ---------- home ---------- */
+  .swipe { position:relative; border-radius:12px; overflow:hidden; box-shadow:var(--shadow); }
+  .swipe .sw-actions { position:absolute; top:0; bottom:0; right:0; display:flex; }
+  .swipe .sw-actions button { width:92px; border:none; color:#fff; font-weight:700; font-size:14px; font-family:'Barlow Condensed',Arial,sans-serif; letter-spacing:.04em; text-transform:uppercase; }
+  .swipe .sw-actions .sw-done { background:var(--good); }
+  .swipe .sw-actions .sw-del { background:var(--red); }
+  .swipe .jobcard { position:relative; box-shadow:none; transition:transform .18s ease-out, filter .08s ease; touch-action:pan-y; will-change:transform; }
+  .swipe.dragging .jobcard { transition:none; }
+  .jobcard { display:block; width:100%; text-align:left; background:var(--surface); border:none; border-radius:12px; box-shadow:var(--shadow); padding:0; overflow:hidden; color:inherit; }
+  .jobcard .jc-body { padding:12px 14px 10px; }
+  .jobcard .jc-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .jobcard h3 { font-size:21px; font-weight:700; letter-spacing:.01em; line-height:1.05; }
+  .jobcard .jc-client { color:var(--muted); font-size:13.5px; margin-top:2px; }
+  .jobcard .jc-lists { margin-top:8px; display:flex; flex-direction:column; gap:3px; font-size:13.5px; }
+  .jobcard .jc-lists div { display:flex; justify-content:space-between; gap:8px; }
+  .jobcard .jc-lists b { font-family:'Barlow Condensed',Arial,sans-serif; font-weight:700; letter-spacing:.03em; text-transform:uppercase; font-size:13px; }
+  .jobcard .jc-lists .st { color:var(--muted); }
+  .jobcard .jc-lists .st.paused { color:var(--warn); font-weight:600; }
+  .jobcard .jc-lists .st.done { color:var(--good); font-weight:600; }
+  .jobcard .jc-meta { display:flex; gap:6px; flex-wrap:wrap; margin-top:9px; }
+  .jobcard .bar { height:5px; background:var(--chip); }
+  .jobcard .bar i { display:block; height:100%; background:var(--red); transition:width .25s; }
+  .jobcard.done .bar i { background:var(--good); }
+  .statrow { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .stat { background:var(--surface); border-radius:10px; padding:10px 12px; box-shadow:var(--shadow); border:2px solid transparent; text-align:left; }
+  .stat.on { border-color:var(--focus); }
+  .stat .v { font-family:'Barlow Condensed',Arial,sans-serif; font-weight:700; font-size:26px; line-height:1; }
+  .stat .k { font-size:11.5px; color:var(--muted); margin-top:3px; }
+
+  /* ---------- job screen ---------- */
+  .jobtop { background:var(--ink); color:#FAFAFA; padding:calc(8px + var(--safe-t)) 14px 8px; }
+  .jobtop .row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .jobtop .brand { font-family:'Barlow Condensed',Arial,sans-serif; font-weight:800; font-size:12px; letter-spacing:.16em; }
+  .jobtop .brand b { color:var(--red); }
+  .jobtop .tbtn { background:#232328; color:#FAFAFA; border:1px solid #33333A; border-radius:8px; padding:6px 12px; font-weight:600; font-size:13px; white-space:nowrap; min-height:40px; }
+  .jobtop h1 { font-size:22px; font-weight:700; line-height:1.05; margin-top:4px; }
+  .jobtop .sub { color:#A9A9B3; font-size:12.5px; margin-top:1px; }
+  .carchips { display:flex; gap:8px; overflow-x:auto; padding:6px 0 2px; scrollbar-width:none; }
+  .carchips::-webkit-scrollbar { display:none; }
+  .carchip { flex:0 0 auto; border-radius:9px; padding:7px 12px; background:#232328; color:#D6D6DC; border:1px solid #33333A; font-weight:700; font-size:15px; white-space:nowrap; line-height:1.2; min-height:38px; font-family:'Barlow Condensed',Arial,sans-serif; letter-spacing:.02em; }
+  .carchip.on { background:#fff; color:var(--ink); border-color:#fff; }
+  .carchip.on i { color:var(--red); font-style:normal; }
+  .carchip small { font-family:'Barlow',sans-serif; font-weight:500; font-size:11.5px; opacity:.75; margin-left:4px; }
+  .stats { display:flex; gap:6px; margin-top:8px; }
+  .stats .st { flex:1; background:#1A1A1E; border:1px solid #2C2C33; border-radius:8px; padding:5px 9px; min-width:0; display:flex; flex-direction:column; justify-content:center; min-height:44px; text-align:left; color:#FAFAFA; }
+  .stats .st .k { font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:#8E8E99; font-family:'Barlow Condensed',Arial,sans-serif; font-weight:700; line-height:1; }
+  .stats .st .v { font-family:'Barlow Condensed',Arial,sans-serif; font-weight:700; font-size:18px; line-height:1.1; margin-top:2px; white-space:nowrap; }
+  .stats .st .v.red { color:var(--red); }
+  .tabs { display:flex; background:var(--surface); border-bottom:1px solid var(--line); }
+  .tab { flex:1; padding:9px 6px 0; border:none; background:none; text-align:center; color:var(--faint); min-height:0; }
+  .tab .t { font-family:'Barlow Condensed',Arial,sans-serif; font-weight:700; font-size:17px; letter-spacing:.03em; text-transform:uppercase; white-space:nowrap; }
+  .tab .p { font-size:11.5px; margin-top:0; }
+  .tab .p.paused { color:var(--warn); font-weight:700; }
+  .tab .ul { height:4px; margin-top:6px; background:transparent; border-radius:2px 2px 0 0; }
+  .tab.on { color:var(--text); }
+  .tab.on .ul { background:var(--red); }
+  .panes { flex:1 1 auto; min-height:0; display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:none; }
+  .panes::-webkit-scrollbar { display:none; }
+  .pane { flex:0 0 100%; scroll-snap-align:start; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:10px 12px calc(96px + var(--safe-b)); }
+  .panehead { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; padding:2px 4px 6px; }
+  .panehead .eyebrow { color:var(--red); margin-bottom:1px; }
+  .panehead h2 { font-size:22px; font-weight:800; letter-spacing:.02em; text-transform:uppercase; line-height:1; }
+  .panehead .c { font-family:'Barlow Condensed',Arial,sans-serif; font-weight:700; font-size:15px; color:var(--muted); white-space:nowrap; text-align:right; }
+  .clockline { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:4px 4px 10px; font-size:13.5px; font-weight:600; }
+  .clockline .cl b { font-family:'Barlow Condensed',Arial,sans-serif; font-weight:700; letter-spacing:.04em; text-transform:uppercase; font-size:14px; margin-right:6px; }
+  .clockline.running .cl b { color:var(--good); }
+  .clockline.paused { color:var(--warn); } .clockline.paused .cl b { color:var(--warn); }
+  .clockline.idle .cl { color:var(--muted); }
+  .clockline .btn.small { min-height:44px; padding:6px 14px; }
+  .phase { background:var(--surface); border-radius:12px; box-shadow:var(--shadow); overflow:hidden; margin-bottom:10px; border:2px solid transparent; }
+  .phase.current { border-color:var(--focus); box-shadow:0 0 0 3px rgba(239,26,45,.12), var(--shadow); }
+  .band { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; width:100%; text-align:left; background:var(--band); color:var(--band-text); padding:9px 13px 8px; border:none; border-radius:0; }
+  .phase.done .band { background:var(--band-done); }
+  .band .l { min-width:0; flex:1; }
+  .band .l b { font-family:'Barlow Condensed',Arial,sans-serif; font-weight:700; font-size:16px; letter-spacing:.03em; text-transform:uppercase; }
+  .band .l b em { color:var(--red); font-style:normal; }
+  .phase.done .band .l b em { color:#7BE29A; }
+  .band .l small { display:block; color:var(--band-sub); font-size:11.5px; margin-top:1px; }
+  .band .r { text-align:right; flex:0 0 auto; }
+  .band .r .d { font-family:'Barlow Condensed',Arial,sans-serif; font-weight:700; font-size:19px; line-height:1; }
+  .band .r .d.live { color:#FFD166; }
+  .band .r .d.over { color:#FF8A5B; }
+  .band .r .d.done { color:#7BE29A; }
+  .band .r .d.done.over { color:#FFB48A; }
+  .band .r .d.idle { color:#6E6E78; }
+  .band .r .w { font-size:10.5px; color:var(--band-sub); margin-top:2px; white-space:nowrap; }
+  .band .chev { flex:0 0 auto; color:var(--band-sub); font-size:12px; margin-left:4px; align-self:center; }
+  .policy { padding:9px 13px 0; font-size:12.5px; color:var(--muted); font-style:italic; }
+  .steps { padding:6px 13px 4px; }
+  .step { display:flex; gap:9px; align-items:flex-start; padding:5px 0; font-size:14.5px; line-height:1.35; color:var(--text); }
+  .phase.done .step { color:var(--muted); }
+  .step .dot { flex:0 0 6px; height:6px; border-radius:50%; background:var(--line-2); margin-top:8px; }
+  .step .txt { flex:1; min-width:0; }
+  .flag { font-size:12.5px; color:var(--warn); background:var(--warn-bg); border-radius:6px; padding:4px 8px; margin-top:4px; display:inline-block; }
+  .phasefoot { display:flex; gap:8px; padding:6px 13px 13px; }
+  .phasebtn { flex:1; padding:13px; border:none; border-radius:10px; font-size:15.5px; font-weight:700; background:var(--red); color:#fff; }
+  .phase.done .phasebtn { background:var(--good-bg); color:var(--good); }
+  .phasebtn.wait { background:var(--chip); color:var(--muted); }
+  .notebtn { flex:0 0 auto; border:1px solid var(--line-2); background:var(--surface); color:var(--muted); font-weight:600; font-size:13.5px; border-radius:10px; padding:0 14px; min-height:46px; }
+  .notebtn.has { border-color:var(--warn); color:var(--warn); background:var(--warn-bg); }
+  .listnotes { background:var(--surface); border-radius:12px; box-shadow:var(--shadow); padding:12px 13px; }
+  .listnotes label { font-size:12.5px; font-weight:600; color:var(--muted); display:block; margin-bottom:6px; }
+  .listnotes textarea { width:100%; min-height:80px; border:1px solid var(--line-2); border-radius:9px; padding:10px; font-size:16px; background:var(--surface-2); }
+
+  /* ---------- report ---------- */
+  .report { max-width:640px; margin:0 auto; }
+  .report .head { background:var(--ink); color:#FAFAFA; border-radius:12px; padding:14px 16px; }
+  .report .head h2 { font-size:26px; font-weight:700; line-height:1.05; }
+  .report .head .sub { color:#B8B8C0; font-size:13px; margin-top:3px; }
+  .report .kv { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:13.5px; margin-top:10px; }
+  .report .kv b { color:#8E8E99; font-weight:600; }
+  .report .lt { display:flex; justify-content:space-between; align-items:baseline; padding:10px 12px 4px; gap:10px; }
+  .report .lt h3 { font-size:19px; font-weight:700; letter-spacing:.02em; }
+  .report .lt .d { font-family:'Barlow Condensed',Arial,sans-serif; font-weight:700; font-size:16px; white-space:nowrap; text-align:right; }
+  .report .note { padding:10px 12px; font-size:13.5px; white-space:pre-wrap; }
+  .tl { display:flex; height:22px; border-radius:6px; overflow:hidden; margin:6px 12px 4px; background:var(--chip); }
+  .tl i { display:block; height:100%; min-width:2px; position:relative; }
+  .tl i.p0 { background:#3A3A42; } .tl i.p1 { background:#55555F; }
+  .tl i.pz { background:var(--warn); }
+  .tl i.ov { box-shadow: inset 0 -4px 0 var(--red); }
+  .tl i span { position:absolute; inset:0; display:grid; place-items:center; font-family:'Barlow Condensed',Arial,sans-serif; font-weight:700; font-size:11px; color:#fff; overflow:hidden; white-space:nowrap; }
+  .tlkey { display:flex; gap:12px; padding:2px 12px 8px; font-size:11.5px; color:var(--muted); }
+  .tlkey i { display:inline-block; width:10px; height:10px; border-radius:2px; vertical-align:-1px; margin-right:4px; }
+  .prow { display:flex; justify-content:space-between; gap:10px; padding:9px 12px; border-top:1px solid var(--line); }
+  .prow .n { min-width:0; }
+  .prow .n b { display:block; font-size:14px; }
+  .prow .n b em { color:var(--red); font-style:normal; font-family:'Barlow Condensed',Arial,sans-serif; font-weight:700; letter-spacing:.03em; margin-right:6px; }
+  .prow .n small { color:var(--muted); font-size:12.5px; }
+  .prow .r { flex:0 0 auto; text-align:right; font-family:'Barlow Condensed',Arial,sans-serif; font-weight:700; font-size:18px; white-space:nowrap; }
+  .prow .r small { display:block; font-family:'Barlow',sans-serif; font-weight:500; font-size:11.5px; color:var(--muted); }
+  .prow.miss .n b, .prow.miss .r { color:var(--faint); }
+  .prow.pause { background:var(--warn-bg); border-top-color:var(--warn-bg); }
+  .prow.pause .n b, .prow.pause .r { color:var(--warn); }
+  .prow.over .r { color:var(--bad); }
+
+  /* ---------- team / history ---------- */
+  .rowitem { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 14px; border-top:1px solid var(--line); width:100%; text-align:left; background:none; border-left:none; border-right:none; border-bottom:none; color:inherit; min-height:52px; }
+  .rowitem:first-child { border-top:none; }
+  .rowitem .n { font-weight:600; }
+  .rowitem .s { color:var(--muted); font-size:12.5px; }
+  .rowitem .big { font-family:'Barlow Condensed',Arial,sans-serif; font-weight:700; font-size:20px; white-space:nowrap; }
+  .seg { display:flex; background:var(--chip); border-radius:9px; padding:3px; }
+  .seg button { flex:1; border:none; background:transparent; padding:7px; border-radius:7px; font-weight:600; font-size:13px; color:var(--muted); min-height:38px; }
+  .seg button.on { background:var(--surface); color:var(--text); box-shadow:var(--shadow); }
+  .editrow { padding:12px 14px; border-top:1px solid var(--line); background:var(--surface-2); }
+
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+  @media (min-width: 720px) { .main { padding-inline:calc((100vw - 680px)/2); } .pane { padding-inline:calc((100vw - 680px)/2); } .jobtop, .topbar { padding-inline:calc((100vw - 680px)/2 + 14px); } .actionbar { padding-inline:calc((100vw - 680px)/2); } .sheet { max-width:720px; margin:0 auto; } }
+  /* fallback copy only: a bar that says this is the previous version and leads back */
+  body { display:flex; flex-direction:column; height:100dvh; }
+  body > #app { flex:1 1 auto; height:auto; min-height:0; --safe-t:0px; }
+  .oldbar { flex:0 0 auto; display:block; background:#EF1A2D; color:#fff; font:600 13.5px/1.25 -apple-system,'Segoe UI',Arial,sans-serif; text-align:center; text-decoration:none; padding:calc(7px + env(safe-area-inset-top, 0px)) 12px 8px; }
+</style>
+</head>
+<body>
+<a class="oldbar" href="./">Previous version · tap for the current app</a>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut as fbSignOut, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, writeBatch, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+/* =====================================================================
+   3X JOB BOARD v5 · synced job runner for 3X Detailing (Firebase)
+   Phase-level check-offs · per-checklist clocks · one job per car.
+   ===================================================================== */
+
+// ---------- Checklist library (mirrors 3XD SOC001–006, rev 09/11/2026) ----------
+const CLOSEOUT_POLICY = "Policy: if possible and only with the owner's permission, move the vehicle into a garage or sheltered area after service. If not possible, contact the customer and confirm it's fine to leave the car outside and where the keys should go.";
+const CLOSEOUT_STEPS = [
+  "Car moved into garage / sheltered area — ONLY with owner's permission · ask BEFORE the last phase, not after",
+  "No shelter possible? → client contacted: OK to leave outside? + where the key goes · answer written in job notes",
+  "Key handed to client in person · or placed EXACTLY where agreed — never assumed, never left in the car unasked",
+  "Job site fully cleaned: no towels, bottles, hoses, puddles, trash · as clean or cleaner than we found it",
+  "Photos → Sam: finished car (all angles) · cleaned-up job site · key location (if not handed over)"
+];
+const closeout = n => [n, "VEHICLE SECURING & SITE CLOSE-OUT", "~5 min · the job isn't done until the car is protected", CLOSEOUT_STEPS, CLOSEOUT_POLICY];
+
+const LISTS = {
+ SOC001: { code:"SOC001", sop:"SOP001", title:"Interior Maintenance", short:"Interior", phases:[
+  ["PHASE 1","UNLOAD & SETUP","~5 min",[
+   "Table staged for display: foam cannon filled, IK foamer, extension wand, both tool pouches · fresh mitts & towels staged",
+   "Bucket filled: ½ water + splash of snow foam, pressurized until sudsy",
+   "Generator on · vacuum, pressure washer, water pump plugged in (+ air compressor if needed)"]],
+  ["PHASE 2","PRE-WORK INSPECTION & GAME PLAN","~1–2 min",[
+   "Pre-existing damage / heavy staining photographed → sent to Sam BEFORE starting",
+   "Game plan set: light vs heavy interior cleaner · air compressor? · condition fee needed? (ask early)"]],
+  ["PHASE 3","INTERIOR PREP","~1–2 min",[
+   "All doors opened · trash out · blocking items into clear baggies → truck back seat",
+   "Glovebox items untouched · packed console = ask client first"]],
+  ["PHASE 4","INTERIOR VACUUM","3–13 min · top-to-bottom, middle-to-exit",[
+   "Front cabin both sides: dash, vents, wheel, console, door compartments, floor, door face",
+   "Seat backs · second/third row · trunk (+ frunk) · correct attachment per surface",
+   "Piano black / glossy / vents: SOFT DUSTING BRUSH ONLY, vacuum held nearby",
+   "80–90% perfection — skipped what was already clean"]],
+  ["PHASE 5","INTERIOR WIPE-DOWN","5–15 min · same path · skip floor & seats",[
+   "Interior cleaner on towel/brush (never the surface) · every surface buffed DRY, zero residue",
+   "Steering wheel + center console flawless (highest-touch areas)",
+   "Vents/buttons: soft brush + towel + air blaster · screens: towel only"]],
+  ["PHASE 6","INTERIOR WINDOWS","3–7 min max · shade/cool only",[
+   "All interior glass wiped edge-to-edge + buffed streak-free (angle-check in light)",
+   "Touchscreens & displays cleaned — spray towel, never the screen"]],
+  ["PHASE 7","SEATS, WRAP-UP & FINAL VACUUM","5–8 min",[
+   "All seats top-to-bottom incl. sides: dust if clean · wipe+buff if dirty · scrub pad if stained",
+   "Final vacuum if necessary — anything knocked loose during wipe-down or seat work picked up",
+   "Belongings returned neatly to passenger seat",
+   "Final visual scan — anything missed gets redone NOW"]],
+  closeout("PHASE 8")
+ ]},
+ SOC002: { code:"SOC002", sop:"SOP002", title:"Exterior Maintenance", short:"Exterior", phases:[
+  ["PHASE 1","UNLOAD & SETUP","~5 min",[
+   "Table staged for display: foam cannon filled, IK foamer, extension wand, both tool pouches · fresh mitts & towels staged",
+   "Bucket filled: ½ water + splash of snow foam, pressurized until sudsy",
+   "Generator on · vacuum, pressure washer, water pump plugged in (+ air compressor if needed)"]],
+  ["PHASE 2","PRE-WORK INSPECTION & GAME PLAN","~1–2 min",[
+   "Pre-existing damage photographed (scratches/dents/chips/curbs) → sent to Sam BEFORE starting",
+   "Game plan set: full foam pre-wash or thorough pre-rinse only? · shade & surface temps checked"]],
+  ["PHASE 3","WHEELS, WELLS & TIRES","~6–10 min · clock method · cool surface first",[
+   "Per wheel: rinse → APC well+tire → scrub → wheel cleaner → barrel, caliper, face, behind spokes, lugs → rinse",
+   "Finger test + flashlight passed on EVERY wheel before moving on",
+   "Brushes cleaned between uses · pressure gun never touched the rim"]],
+  ["PHASE 4","PRE-WASH (CONTACTLESS)","~3–6 min · never let foam dry",[
+   "Large debris cleared (cowl, roof, under hood) — blower never touches paint",
+   "Dirty car: APC on rockers/grille → gas cap open → foam bottom-to-top → dwell 2–3 min → rinse",
+   "Just dusty: skipped foam, THOROUGH pre-rinse on every surface instead"]],
+  ["PHASE 5","CONTACT WASH","~4–7 min · robot path · top-to-bottom",[
+   "Foamed again · two-mitt method front → glass/roof → sides · mitts cleaned/swapped at rinse bucket",
+   "Mitt NEVER dirty on paint · suds never allowed to dry · stubborn spots noted for Phase 9 (no grinding)",
+   "NOT rinsed yet — went straight to sealant on suds"]],
+  ["PHASE 6","SPRAY-ON PAINT SEALANT","~1–2 min · work FAST",[
+   "IK foamer at max pressure · sealant over entire car incl. wheels & tires, onto the suds",
+   "Immediate thorough top-to-bottom rinse — zero chemical left on surface"]],
+  ["PHASE 7","HAND-DRY + DOOR JAMS","~4–8 min · hot day = paint & glass FIRST",[
+   "Jams (+ gas cap, trunk, frunk) dried with all-purpose towels · then closed up",
+   "Blow-dry: bulk water top-to-bottom → emblems, grilles, wipers, mirrors, crevices → wheels",
+   "Large towel = body · small towel = lower panels · towels NEVER touch the ground"]],
+  ["PHASE 8","RIM & TIRE FINISH","~3–5 min · wheel-by-wheel",[
+   "Each wheel dried + final QC'd · dressing applied EVEN on every sidewall",
+   "Rim edges wiped clean of dressing · second pass: excess buffed off all four tires"]],
+  ["PHASE 9","QUALITY INSPECTION & WRAP-UP","~2–5 min max",[
+   "Walked every phase with flashlight · spot-cleaned misses (cool surface, buffed dry)",
+   "Every note fixed before leaving · job photos/notes sent to Sam"]],
+  closeout("PHASE 10")
+ ]},
+ SOC003: { code:"SOC003", sop:"SOP003", title:"Interior Deep Clean", short:"Interior", phases:[
+  ["PHASE 1","UNLOAD & SETUP","~5 min",[
+   "Table staged for display: foam cannon filled, IK foamer, extension wand, both tool pouches · fresh mitts & towels staged",
+   "Bucket filled: ½ water + splash of snow foam, pressurized until sudsy",
+   "Generator on · vacuum, pressure washer, water pump plugged in (+ air compressor if needed)"]],
+  ["PHASE 2","PRE-WORK INSPECTION & GAME PLAN","~2–3 min",[
+   "Pre-existing damage photographed → sent to Sam BEFORE starting",
+   "Game plan: headliner spots? stained fabric? pet hair (+$50)? heavy staining upcharge? — raised with client EARLY"]],
+  ["PHASE 3","INTERIOR PREP","~1–3 min",[
+   "All doors opened · trash out · blocking items into clear baggies → truck back seat",
+   "Glovebox items untouched · packed console = ask client first"]],
+  ["PHASE 4","FLOOR MATS OUT & DETAILED VACUUM","~15–25 min · air + vacuum combo",[
+   "ALL mats out: rubber = full wash (rinse, APC, scrub, rinse, dry) · carpet = vacuum + spot-clean",
+   "Blow out carpets, cup holders, cracks & crevices with compressed air → vacuum the loosened debris",
+   "Full robot path: front cabin both sides, seat backs, rows, trunk (+ frunk) · carpet UNDER mats cleaned",
+   "Deep crevice finish: seat rails, under seats, console gaps — air + vacuum until nothing comes out",
+   "Piano black / glossy / vents: soft dusting brush ONLY · pet hair = air + pet-hair brushes"]],
+  ["PHASE 5","HEADLINER","~3–8 min",[
+   "Full inspection in good light · every spot cleaned (cleaner on towel, light pressure, NEVER soaked)"]],
+  ["PHASE 6","DEEP WIPE-DOWN","~20–30 min · the heart of the deep clean",[
+   "Every surface robot-path: scrub pad on durable surfaces · brush in EVERY seam, vent & crevice · buff dry",
+   "Pedals + footwell plastics deep-scrubbed with brush & APC",
+   "Crevices blown out with air blaster · multiple passes until like-new",
+   "Scrub pad NEVER on piano black, glossy trim, screens, or soft leather"]],
+  ["PHASE 7","INTERIOR WINDOWS","~3–7 min",[
+   "All glass + screens + displays streak-free (spray towel never glass, buff dry, angle-check in light)"]],
+  ["PHASE 8","SEATS & STAIN TREATMENT","~10–20 min",[
+   "Every seat top-to-bottom incl. sides · scrub pad on dirty areas · brush along seams",
+   "Fabric stains: drill brush + APC, repeat passes · moisture worked back out with dry towels"]],
+  ["PHASE 9","REASSEMBLY, FINAL VACUUM & WRAP-UP","~5–10 min",[
+   "Dry mats reinstalled + clipped · seats returned to normal · final vacuum front → rear",
+   "Belongings returned neatly · flashlight walk of every phase — anything not like-new redone NOW"]],
+  closeout("PHASE 10")
+ ]},
+ SOC004: { code:"SOC004", sop:"SOP004", title:"Exterior Deep Clean", short:"Exterior", phases:[
+  ["PHASE 1","UNLOAD & SETUP","~5 min",[
+   "Table staged for display: foam cannon filled, IK foamer, extension wand, both tool pouches · fresh mitts & towels staged",
+   "Bucket filled: ½ water + splash of snow foam, pressurized until sudsy",
+   "Generator on · vacuum, pressure washer, water pump plugged in (+ air compressor if needed)"]],
+  ["PHASE 2","PRE-WORK INSPECTION & GAME PLAN","~2–3 min",[
+   "Pre-existing damage photographed (scratches/dents/chips/curbs) → sent to Sam BEFORE starting",
+   "Contamination mapped: bugs, tar, water spots, brake dust · beyond-wash issues flagged for decon upsell"]],
+  ["PHASE 3","WHEELS, WELLS & TIRES","~8–15 min · clock method · cool first",[
+   "Per wheel: rinse → APC well+tire → scrub → wheel cleaner → barrel, caliper, face, behind spokes, lugs → rinse",
+   "Stronger cleaner + second passes on built-up brake dust · finger test + flashlight on EVERY wheel",
+   "Brushes cleaned between uses · pressure gun never touched the rim"]],
+  ["PHASE 4","HEAVY-SOIL PRE-SOAK & PRE-WASH","~5–10 min · MANDATORY",[
+   "Large debris cleared (cowl, roof, under hood) — blower never touches paint",
+   "Bug remover soaked on front end · APC on rockers/grille/flagged zones",
+   "Gas cap open → full foam bottom-to-top → dwell 2–3 min (hot: 30–60 sec) → thorough rinse",
+   "NOTHING allowed to dry — dwell times tracked"]],
+  ["PHASE 5","CONTACT WASH + EXHAUST TIPS","~8–15 min · MANDATORY · robot path",[
+   "Foamed · two-mitt method front → glass/roof → sides → rear · fresh mitts swapped often",
+   "Stubborn spots: minimally increased pressure + extra passes through the chenille mitt · still stuck = Phase 9",
+   "Exhaust tips deep-cleaned: wheel cleaner/APC · barrel brush inside · fitting brushes outside",
+   "NOT rinsed yet — straight to sealant on suds"]],
+  ["PHASE 6","SPRAY-ON PAINT SEALANT","~1–2 min · work FAST",[
+   "IK foamer max pressure · sealant over entire car incl. wheels & tires, onto the suds",
+   "Immediate thorough top-to-bottom rinse — zero chemical left on surface"]],
+  ["PHASE 7","HAND-DRY + DOOR JAMS","~6–12 min · hot day = paint & glass FIRST",[
+   "Jams (+ gas cap, trunk, frunk) dried with all-purpose towels · APC on stuck spots · then closed up",
+   "Blow-dry: bulk water → emblems, grilles, wipers, mirrors, crevices → wheels",
+   "Large towel = body · small towel = lower panels · towels NEVER touch the ground"]],
+  ["PHASE 8","RIM & TIRE FINISH","~4–6 min · wheel-by-wheel",[
+   "Each wheel dried + final QC'd · dressing EVEN on every sidewall · rim edges wiped",
+   "Second pass: excess buffed off all four tires"]],
+  ["PHASE 9","BUG, TAR & SPOT TREATMENT","~5–15 min",[
+   "Panel-by-panel spot hunt in good light · APC on fresh microfiber FIRST → solvent cleaner if needed",
+   "Light-to-moderate pressure · chemical buffed off immediately · cool surfaces only",
+   "Survivors = decon territory: photographed + flagged to Sam, not fought"]],
+  ["PHASE 10","QUALITY INSPECTION & WRAP-UP","~3–7 min",[
+   "Flashlight walk from Phase 3 · every note fixed before leaving · photos/notes sent to Sam"]],
+  closeout("PHASE 11")
+ ]},
+ SOC005: { code:"SOC005", sop:"SOP005", title:"Decon & Ceramic Seal", short:"Decon", phases:[
+  ["PHASE D1","CHEMICAL DECON — IRON REMOVER","runs right after the Contact Wash · car still wet & sudsy",[
+   "Iron remover applied to ENTIRE car: paint, wheels, trim, glass — everything",
+   "Dwell = product instructions exactly · NEVER allowed to dry · cool surfaces & shade rules apply",
+   "Near end of dwell: contact-wash foam layered on top as clay lubrication"]],
+  ["PHASE D2","MECHANICAL DECON — CLAY TOWEL","before the spray-on sealant phase",[
+   "Clay towel dunked in wash bucket · straight lines side-to-side, NEVER circles",
+   "Minimal-to-moderate pressure · stubborn spots = more passes + elbow grease",
+   "Each section worked until COMPLETELY smooth to towel and hand · full panel dialed in before moving on",
+   "Towel flipped to a fresh side whenever one loads up · dropped towel = thorough bucket wash before reuse",
+   "Paint + glass clayed · wheels NOT clayed · matte surfaces NEVER clayed (PPF/vinyl: gentle, away from edges)",
+   "Then back to the exterior SOP: sealant-on-suds → rinse → hand-dry → rim & tire → spot treatment"]],
+  ["PHASE D3","HAND-APPLIED CERAMIC SEALANT","very END of job · car fully dry & perfected first",[
+   "Prerequisites confirmed: bone-dry car · spot treatment done · wheels + tire dressing perfect",
+   "Two-towel method: applicator (swapped when soaked) + perfectly dry clean buffer (swapped the moment it's damp)",
+   "2–3 sprays per half-panel section · windy day = spray into towel, never the panel",
+   "Cross-hatch spread (up-down + side-side) → buffed IMMEDIATELY — one or two sections at a time, never outrun the buff",
+   "Panel order: sides/front/back first — roof & hood LAST · coverage: paint, glass, trim, carbon — NOT wheels",
+   "Every section inspected from multiple angles + light sources — ZERO high spots or streaks",
+   "Cool, dry, shaded panels only · flash-dried high spot rescue = exterior APC + clean microfiber, then re-apply",
+   "Client told: 4–6 months of protection depending on how the car is treated"]],
+  closeout("PHASE D4")
+ ]},
+ SOC006: { code:"SOC006", sop:"SOP006", title:"Engine Bay", short:"Engine Bay", phases:[
+  ["PHASE E1","SAFETY GATE & PROTECTION","~5 min · cool to the touch or WAIT",[
+   "Client confirmed car not driven recently · every surface cool to the touch",
+   "Delicate/exotic/vintage bay screened by photo BEFORE accepting — declined if dangerous",
+   "Covered w/ tucked baggies: alternator · exposed intakes/filters · fuse box · battery terminals · open connectors · coil packs",
+   "Classic/vintage: extra coverage, minimal water planned"]],
+  ["PHASE E2","DRY PREP","~2–3 min",[
+   "Leaves, acorns, sticks blown/vacuumed out (cowl + hood channels) — quick, no overworking"]],
+  ["PHASE E3","DEGREASE, AGITATE & RINSE","~10–25 min · condition-driven loop",[
+   "APC/degreaser applied UNDILUTED to DRY bay + hood underside → thorough rinse",
+   "Second APC pass → agitated with wheel brush set into intricate areas — GENTLE on hoses, wiring, clips",
+   "Rinsed again · loop repeated until clean",
+   "Pressure washer ~12 in back, wide misting pattern — never jetted into components"]],
+  ["PHASE E4","QUALITY CHECK — FINGER TEST","~2 min",[
+   "Finger dragged across surfaces throughout the bay — comes back CLEAN everywhere",
+   "Any dirt = back to the E3 loop on that area, then re-tested"]],
+  ["PHASE E5","UNCOVER, HAND-CLEAN, SEAL & AIR DRY","~5–8 min + air dry",[
+   "Covers removed · every covered area hand-cleaned: microfiber + a little APC (spray towel, never component)",
+   "Spot-free water confirmed · sealant applied onto the WET bay",
+   "Hood closed · air dries — no wiping · exterior wash follows and clears all overspray"]]
+ ], footer:"Vehicle Securing & Site Close-Out runs at the end of the exterior checklist — not here." },
+ GEN_PC2: { code:"GEN_PC2", title:"Two-Stage Correction & Ceramic", short:"2-Stage", generic:true, phases:[["PHASE 1","SERVICE PERFORMED","no written procedure yet — timed as one block",["Two-stage paint correction and ceramic coating completed to 3X standard · photos + notes sent to Sam"]], closeout("PHASE 2")] },
+ GEN_PC1: { code:"GEN_PC1", title:"Single-Stage Correction & Ceramic", short:"1-Stage", generic:true, phases:[["PHASE 1","SERVICE PERFORMED","no written procedure yet — timed as one block",["Single-stage paint correction and ceramic coating completed to 3X standard · photos + notes sent to Sam"]], closeout("PHASE 2")] },
+ GEN_ICP: { code:"GEN_ICP", title:"Interior Ceramic Protection", short:"Int. Ceramic", generic:true, phases:[["PHASE 1","SERVICE PERFORMED","no written procedure yet — timed as one block",["Interior ceramic protection applied to leather, plastics and interior surfaces to 3X standard · photos + notes sent to Sam"]]] },
+ GEN_ISR: { code:"GEN_ISR", title:"Interior Surface Restoration", short:"Int. Restore", generic:true, phases:[["PHASE 1","SERVICE PERFORMED","no written procedure yet — timed as one block",["Interior plastics, piano black and delicate trim corrected to 3X standard · photos + notes sent to Sam"]]] },
+};
+const LIST_ORDER = ["SOC001","SOC002","SOC003","SOC004","SOC005","SOC006","GEN_PC2","GEN_PC1","GEN_ICP","GEN_ISR"];
+const SERVICES = [
+  { id:"cmd",   group:"Enhancement Services",      name:"Complete Maintenance Detail",              price:"$125–150",   lists:["SOC001","SOC002"] },
+  { id:"deep",  group:"Enhancement Services",      name:"Interior & Exterior Deep Cleaning",        price:"$250–300",   lists:["SOC003","SOC004"] },
+  { id:"decon", group:"Enhancement Services",      name:"Deep Cleaning & Paint Decontamination",    price:"$350–400",   lists:["SOC003","SOC004","SOC005"] },
+  { id:"eng",   group:"Enhancement Services",      name:"Engine Bay Detail",                         price:"$50–100",    lists:["SOC006"], addon:true },
+  { id:"pc2",   group:"High-Performance Services", name:"Two-Stage Paint Correction & Ceramic Coating",   price:"$2,100–2,600", lists:["GEN_PC2"] },
+  { id:"pc1",   group:"High-Performance Services", name:"Single Stage Paint Correction & Ceramic Coating", price:"$1,100–1,600", lists:["GEN_PC1"] },
+  { id:"icp",   group:"High-Performance Services", name:"Interior Ceramic Protection",               price:"$100–300",   lists:["GEN_ICP"] },
+  { id:"isr",   group:"High-Performance Services", name:"Interior Surface Restoration",              price:"$100–300",   lists:["GEN_ISR"] },
+];
+const SVC = Object.fromEntries(SERVICES.map(s => [s.id, s]));
+const ROLES = { owner:"Owner", lead:"Team Lead", tech:"Technician" };
+// ---------- client list (seeded from the 3X Job Reconciliation sheet, Sep 2026; grows as jobs are created) ----------
+const CLIENT_SEED = []; // the client list lives in the shared database, behind the sign-in. It is never shipped inside this public file.
+const slug = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "x";
+function clientVehicles(name){ // vehicles on file + anything typed on a past job for this client
+  const c = DB.clients.find(x => sameClient(x.name, name)); const vs = c ? [...c.vehicles] : [];
+  DB.jobs.filter(j => sameClient(j.client, name)).sort((a,b) => b.createdAt - a.createdAt).forEach(j => { if (j.vehicle && !vs.some(v => v.toLowerCase() === j.vehicle.toLowerCase())) vs.push(j.vehicle); });
+  return vs;
+}
+function learnClient(name, vehicle){ // called when a car goes on the board: keeps the list current
+  const c = DB.clients.find(x => x.name.toLowerCase() === name.toLowerCase()) || DB.clients.find(x => sameClient(x.name, name) && x.name.split(" ").length > 1 && name.split(" ").length > 1);
+  if (c) { if (vehicle && !c.vehicles.some(v => v.toLowerCase() === vehicle.toLowerCase())) { c.vehicles = [...c.vehicles, vehicle]; updateDoc(doc(fdb, "clients", c.id), { vehicles:c.vehicles, lastVisit:todayISO() }).catch(() => {}); } else updateDoc(doc(fdb, "clients", c.id), { lastVisit:todayISO() }).catch(() => {}); return; }
+  const id = slug(name); const nc = { id, name, phone:"", vehicles: vehicle ? [vehicle] : [], lastVisit:todayISO(), source:"app" }; DB.clients.push(nc); setDoc(doc(fdb, "clients", id), nc).catch(() => {});
+}
+const SEED_VERSION = 3;
+async function seedClients(force){ // owner only: merge the master list into the shared database (fills blanks, adds cars; never overwrites what someone typed)
+  let n = 0; const batch = writeBatch(fdb);
+  CLIENT_SEED.forEach(c => {
+    const ex = DB.clients.find(x => x.name.toLowerCase() === c.name.toLowerCase());
+    if (ex) { const patch = {}; const add = (c.vehicles || []).filter(v => !(ex.vehicles || []).some(w => w.toLowerCase() === v.toLowerCase())); if (add.length) patch.vehicles = [...(ex.vehicles || []), ...add];
+      ["phone","address","partner","assistant","notes","cadenceDays"].forEach(k => { if (c[k] && !ex[k]) patch[k] = c[k]; });
+      if (Object.keys(patch).length) { batch.update(doc(fdb, "clients", ex.id), patch); n++; } }
+    else { const id = slug(c.name); batch.set(doc(fdb, "clients", id), { id, name:c.name, phone:c.phone || "", address:c.address || "", partner:c.partner || "", assistant:c.assistant || "", notes:c.notes || "", cadenceDays:c.cadenceDays || null, vehicles:c.vehicles || [], source:"seed" }); n++; }
+  });
+  if (n) await batch.commit(); return n;
+}
+
+const listsForServices = ids => LIST_ORDER.filter(c => ids.some(id => (SVC[id] || {lists:[]}).lists.includes(c)));
+function targetMin(sub){ const m = /(\d+)\s*[–-]\s*(\d+)\s*min|(\d+)\s*min/.exec(String(sub || "")); if (!m) return null; return m[2] ? +m[2] : +m[3]; }
+const OVER = 1.5; // "ran long" = more than 1.5× the phase target
+
+// ---------- Firebase (shared database + sign-in) ----------
+const firebaseConfig = { apiKey:"AIzaSyA-9FC-rx1KfWckYMWYowcadJIfSVKLC5s", authDomain:"x-jobboard.firebaseapp.com", projectId:"x-jobboard", storageBucket:"x-jobboard.firebasestorage.app", messagingSenderId:"867291009444", appId:"1:867291009444:web:9074d85e597964d08ab131" };
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+let fdb; try { fdb = initializeFirestore(fbApp, { experimentalAutoDetectLongPolling: true, localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); } catch(e){ fdb = initializeFirestore(fbApp, { experimentalAutoDetectLongPolling: true }); }
+const AUTH_DOMAIN = "crew.3xdetailing.com"; // usernames map to synthetic sign-in emails; nothing is ever mailed
+const authEmailFor = (username, n) => `${username}${n > 1 ? "." + n : ""}@${AUTH_DOMAIN}`;
+
+// ---------- local state (settings on this phone; users + jobs mirror the shared database) ----------
+const SKEY = "3x_jobboard_settings"; const OLDKEY = "3x_jobboard_v1";
+let DB = { users:[], jobs:[], clients:[], theme:"auto", nudged:0, session:null, ready:false, setupDone:null };
+try { const st = JSON.parse(localStorage.getItem(SKEY) || "null"); if (st) { DB.theme = st.theme || "auto"; DB.nudged = st.nudged || 0; DB.seedVersion = st.seedVersion || 0; } } catch(e){}
+function save(){ try { localStorage.setItem(SKEY, JSON.stringify({ theme:DB.theme, nudged:DB.nudged, seedVersion:DB.seedVersion || 0 })); } catch(e){} }
+const jobTimers = {};
+function saveJob(job){ // write the whole job document (debounced per job); Firestore queues it offline
+  job.updatedAt = Date.now(); clearTimeout(jobTimers[job.id]);
+  jobTimers[job.id] = setTimeout(() => { setDoc(doc(fdb, "jobs", job.id), JSON.parse(JSON.stringify(job))).catch(e => toast("Sync failed: " + (e.code || e.message))); }, 250);
+}
+function deleteJob(id){ DB.jobs = DB.jobs.filter(j => j.id !== id); deleteDoc(doc(fdb, "jobs", id)).catch(e => toast("Delete failed: " + (e.code || e.message))); }
+function localLegacy(){ try { const d = JSON.parse(localStorage.getItem(OLDKEY) || "null"); return d && Array.isArray(d.jobs) && d.jobs.length ? d : null; } catch(e){ return null; } }
+function migrateV2(d){ d.jobs.forEach(job => Object.values(job.lists).forEach(L => { if (!L.runs) L.runs = job.arrivedAt ? [{ start:job.arrivedAt, end:job.finishedAt || null }] : []; })); d.v = 3; }
+function migrateV1(d){
+  d.jobs.forEach(job => {
+    const codes = job.services || []; const ids = []; let left = new Set(codes);
+    [ "decon","deep","cmd","eng" ].forEach(id => { const s = SVC[id]; if (s.lists.every(c => left.has(c))) { ids.push(id); s.lists.forEach(c => left.delete(c)); } });
+    job.serviceIds = ids; job.extraLists = [...left];
+    Object.keys(job.lists || {}).forEach(code => {
+      const L = job.lists[code]; if (L.phases) return; const ph = {}; const def = LISTS[code];
+      if (def) def.phases.forEach((p, pi) => { const ts = p[3].map((_, ii) => (L.checks || {})[pi+"_"+ii]).filter(Boolean); if (ts.length === p[3].length && ts.length) ph[pi] = Math.max(...ts); });
+      L.phases = ph; delete L.checks; L.flags = L.flags || {}; L.notes = L.notes || "";
+    });
+    delete job.services;
+  });
+  d.v = 2; migrateV2(d);
+}
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+// ---------- time helpers ----------
+const fmtT = ts => ts ? new Date(ts).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}) : "—";
+const fmtDate = d => { const [y,m,dd] = d.split("-"); return new Date(+y, +m-1, +dd).toLocaleDateString([], {weekday:"short", month:"short", day:"numeric"}); };
+function fmtD(ms){ if (ms == null || ms < 0) return "—"; const s = Math.round(ms/1000); if (s < 60) return s + "s"; const m = Math.floor(s/60), h = Math.floor(m/60); return h ? `${h}h ${String(m%60).padStart(2,"0")}m` : `${m}m`; }
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const hhmm = ts => { const d = new Date(ts); return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; };
+function withTime(baseTs, v){ const m = /^(\d{1,2}):(\d{2})$/.exec(v || ""); if (!m) return null; const d = new Date(baseTs || Date.now()); d.setHours(+m[1], +m[2], 0, 0); return d.getTime(); }
+
+// ---------- job computations ----------
+const jobLists = job => LIST_ORDER.filter(c => job.lists[c]);
+const jobServiceNames = job => job.serviceIds.map(id => (SVC[id] || {name:id}).name).concat((job.extraLists || []).map(c => LISTS[c].title));
+const runsOf = (job, code) => job.lists[code].runs || (job.lists[code].runs = []);
+function activeBetween(runs, from, to){ if (from == null || to == null || to <= from) return 0; let s = 0; for (const r of runs){ const a = Math.max(from, r.start), b = Math.min(to, r.end == null ? to : r.end); if (b > a) s += b - a; } return s; }
+function listRunning(job, code){ const r = runsOf(job, code); return !!(r.length && r[r.length-1].end == null); }
+function listPausedSince(job, code){ const r = runsOf(job, code); return (r.length && r[r.length-1].end != null && !job.finishedAt) ? r[r.length-1] : null; }
+function ensureRuns(job){ if (!job.arrivedAt) return; jobLists(job).forEach(c => { const r = runsOf(job, c); if (!r.length) r.push({ start:job.arrivedAt, end:null }); }); }
+function pauseList(job, code, reason){ const r = runsOf(job, code); const last = r[r.length-1]; if (last && last.end == null) { last.end = Date.now(); last.reason = reason; } }
+function resumeList(job, code){ const r = runsOf(job, code); if (!r.length || r[r.length-1].end != null) r.push({ start:Date.now(), end:null }); }
+// --- who is on a checklist: each person is on at most one checklist at a time ---
+const workersOf = (job, code) => job.lists[code].workers || (job.lists[code].workers = []);
+const workLogOf = (job, code) => job.lists[code].workLog || (job.lists[code].workLog = []);
+function leaveList(job, code, uid, reason){ // returns true if the list was auto-paused
+  const w = workersOf(job, code); const i = w.indexOf(uid); if (i < 0) return false; w.splice(i, 1);
+  workLogOf(job, code).forEach(e => { if (e.uid === uid && e.end == null) e.end = Date.now(); });
+  if (!w.length && listRunning(job, code) && !job.finishedAt) { pauseList(job, code, reason || "Nobody on this checklist"); return true; }
+  return false;
+}
+function joinList(job, code, uid){
+  const w = workersOf(job, code); if (!w.includes(uid)) { w.push(uid); workLogOf(job, code).push({ uid, start:Date.now(), end:null }); }
+  if (!job.arrivedAt) { job.arrivedAt = Date.now(); ensureRuns(job); adoptSetup(job); }
+  if (!listRunning(job, code) && listProgress(job, code).d < listProgress(job, code).t) resumeList(job, code);
+}
+function claim(uid, job, code){ // move a person onto this checklist; whatever they leave pauses if it is left empty
+  const touched = new Set([job]);
+  DB.jobs.filter(j => j.status === "active").forEach(j => jobLists(j).forEach(c => { if ((j.id !== job.id || c !== code) && workersOf(j, c).includes(uid)) { leaveList(j, c, uid, "Working on another checklist"); touched.add(j); } }));
+  joinList(job, code, uid); touched.forEach(j => saveJob(j));
+}
+function unclaim(uid, job, code){ leaveList(job, code, uid, "Nobody on this checklist"); saveJob(job); }
+function clearWorkers(job, code){ const w = workersOf(job, code); w.splice(0); workLogOf(job, code).forEach(e => { if (e.end == null) e.end = Date.now(); }); }
+function workedBy(job, code){ const t = {}; workLogOf(job, code).forEach(e => { t[e.uid] = (t[e.uid] || 0) + ((e.end || job.finishedAt || Date.now()) - e.start); }); return Object.entries(t).sort((a,b) => b[1] - a[1]).map(([uid, ms]) => ({ uid, ms })); }
+function carStatus(job){
+  const lists = jobLists(job); if (job.status === "done") return { cls:"good", text:"Done" }; if (!job.arrivedAt) return { cls:"", text:"Not started" };
+  const open = lists.filter(c => listProgress(job, c).d < listProgress(job, c).t); if (!open.length) return { cls:"good", text:"All phases done" };
+  const running = open.filter(c => listRunning(job, c)).length;
+  if (running === open.length) return { cls:"good", text:"Running" }; if (running === 0) return { cls:"warn", text:"Paused" }; return { cls:"warn", text:"Partial" };
+}
+function listPauses(job, code){ const r = runsOf(job, code); const out = []; const endCap = job.finishedAt || Date.now(); r.forEach((run, i) => { if (run.end == null) return; const next = r[i+1]; const to = next ? next.start : endCap; if (to > run.end) out.push({ from:run.end, to, ms:to - run.end, reason:run.reason || "", open:!next && !job.finishedAt }); }); return out; }
+function listActiveTotal(job, code){ if (!job.arrivedAt) return null; return activeBetween(runsOf(job, code), job.arrivedAt, job.finishedAt || Date.now()); }
+function listPausedTotal(job, code){ return listPauses(job, code).reduce((a,p) => a + p.ms, 0); }
+function phaseStats(job, code){
+  const L = job.lists[code]; const defs = LISTS[code].phases; const runs = runsOf(job, code); const out = []; let current = -1;
+  defs.forEach((ph, pi) => {
+    const endAt = L.phases[pi] || null; const prevEnd = pi === 0 ? (job.arrivedAt || null) : (L.phases[pi-1] || null); const target = targetMin(ph[2]);
+    const st = { pi, complete: !!endAt, endAt, startAt: prevEnd, duration: (endAt && prevEnd) ? activeBetween(runs, prevEnd, endAt) : null, running:false, elapsed:null, target, current:false, over:false };
+    if (!endAt && current < 0) { current = pi; st.current = true; st.running = !!prevEnd && !job.finishedAt; if (st.running) st.elapsed = activeBetween(runs, prevEnd, Date.now()); }
+    const t = target ? target*60000 : null; const v = st.complete ? st.duration : st.elapsed; st.over = !!(t && v != null && v > t*OVER);
+    out.push(st);
+  });
+  return out;
+}
+function listProgress(job, code){ const t = LISTS[code].phases.length; const d = Object.keys(job.lists[code].phases).length; return {d, t}; }
+function listSpan(job, code){ const v = Object.values(job.lists[code].phases); if (!job.arrivedAt && !v.length) return null; const start = job.arrivedAt || Math.min(...v); const end = v.length ? Math.max(...v) : (job.finishedAt || Date.now()); const lp = listProgress(job, code); return activeBetween(runsOf(job, code), start, lp.d === lp.t ? end : (job.finishedAt || Date.now())); }
+function listStatus(job, code){
+  const lp = listProgress(job, code); if (job.status === "done" || lp.d === lp.t) return { cls:"done", text:`✓ done · ${fmtD(listSpan(job, code))}` };
+  if (!job.arrivedAt) return { cls:"", text:"not started" };
+  const pz = listPausedSince(job, code); if (pz) return { cls:"paused", text:`paused ${fmtD(Date.now() - pz.end)}` };
+  const st = phaseStats(job, code); const cur = st.find(s => s.current); return { cls:"", text:`${LISTS[code].phases[cur.pi][0].replace("PHASE ", "Phase ")} · ${fmtD(cur.elapsed)}` };
+}
+function jobProgress(job){ let d=0,t=0; jobLists(job).forEach(c => { const p = listProgress(job,c); d += p.d; t += p.t; }); return {d,t,pct: t ? Math.round(100*d/t) : 0}; }
+function jobLastActivity(job){ let m = job.arrivedAt || job.createdAt; jobLists(job).forEach(c => Object.values(job.lists[c].phases).forEach(ts => { if (ts > m) m = ts; })); return m; }
+function jobTotal(job){ if (!job.arrivedAt) return null; return (job.finishedAt || Date.now()) - job.arrivedAt; }
+const userName = id => (DB.users.find(u => u.id === id) || {}).name || "—";
+const me = () => DB.users.find(u => u.id === (DB.session && DB.session.userId) && u.active !== false) || null;
+const isOwner = () => (me() || {}).role === "owner";
+function allNotes(job){
+  const out = []; if (job.notes) out.push({ where:"Job", what:job.notes, kind:"job" });
+  jobLists(job).forEach(code => { const L = job.lists[code]; const S = LISTS[code];
+    S.phases.forEach((ph, pi) => { const g = L.flags[pi+"_g"]; if (g) out.push({ where:`${S.title} · ${ph[0]}`, what:g, step:"(phase note)", kind:"step", code, k:pi+"_g" });
+      ph[3].forEach((txt, ii) => { const f = L.flags[pi+"_"+ii]; if (f) out.push({ where:`${S.title} · ${ph[0]}`, what:f, step:txt, kind:"step", code, k:pi+"_"+ii }); }); });
+    if (L.notes) out.push({ where:S.title, what:L.notes, kind:"list", code }); });
+  return out;
+}
+function overruns(job){ const out = []; jobLists(job).forEach(code => phaseStats(job, code).forEach(s => { if (s.complete && s.over) out.push({ code, s, ph:LISTS[code].phases[s.pi] }); })); return out; }
+function pausesInPhase(pauses, st, pi){ const owner = p => { for (let i = 0; i < st.length; i++) { const s = st[i]; if (s.startAt == null) return -1; if (p.from >= s.startAt && (s.endAt == null || p.from < s.endAt)) return i; } return -1; }; return pauses.filter(p => owner(p) === pi); }
+
+// --- shared setup: one Unload & Setup per stop, same client ---
+const SHARED_PHASE = "UNLOAD & SETUP"; const CLOSEOUT_PHASE = "VEHICLE SECURING & SITE CLOSE-OUT";
+const hasSharedSetup = code => LISTS[code].phases[0] && LISTS[code].phases[0][1] === SHARED_PHASE;
+const closeoutIndex = code => LISTS[code].phases.findIndex(p => p[1] === CLOSEOUT_PHASE);
+function markCloseoutEverywhere(ts, job){ // one securing & close-out per car: marks it on this car's other checklists
+  let n = 0; jobLists(job).forEach(c => { const ci = closeoutIndex(c); if (ci >= 0 && !job.lists[c].phases[ci]) { job.lists[c].phases[ci] = ts; n++; } }); return n;
+}
+const normName = s => String(s || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+function sameClient(a, b){ const x = normName(a), y = normName(b); if (!x || !y) return false; if (x === y) return true; const fx = x.split(" ")[0], fy = y.split(" ")[0]; return fx.length >= 3 && fx === fy; }
+function markSetupEverywhere(ts, job){ let n = 0; DB.jobs.filter(j => j.status === "active" && j.arrivedAt && j.date === job.date && (j.id === job.id || sameClient(j.client, job.client))).forEach(j => jobLists(j).forEach(c => { if (hasSharedSetup(c) && !j.lists[c].phases[0]) { j.lists[c].phases[0] = Math.max(ts, j.arrivedAt); n++; } })); return n; }
+function adoptSetup(job){
+  const now = job.arrivedAt; const STILL_THERE = 45*60*1000, MAX_AGE = 6*3600*1000;
+  const cands = DB.jobs.filter(j => j.id !== job.id && j.arrivedAt && j.date === job.date && sameClient(j.client, job.client) && (j.status === "active" || (j.finishedAt && now - j.finishedAt <= STILL_THERE)));
+  const stamps = cands.flatMap(j => jobLists(j).filter(hasSharedSetup).map(c => j.lists[c].phases[0]).filter(Boolean)); if (!stamps.length) return 0;
+  const ts = Math.max(...stamps); if (now - ts > MAX_AGE) return 0;
+  let n = 0; jobLists(job).forEach(c => { if (hasSharedSetup(c) && !job.lists[c].phases[0]) { job.lists[c].phases[0] = Math.max(ts, now); n++; } }); return n;
+}
+
+// ---------- share text ----------
+function summaryText(job){
+  const L = [`3X JOB · ${fmtDate(job.date)}`, `${job.client} · ${job.vehicle}`, `Service: ${jobServiceNames(job).join(" + ")}`,
+    `Arrived ${fmtT(job.arrivedAt)} · Finished ${fmtT(job.finishedAt)} · ${fmtD(jobTotal(job))} on site`,
+    `Lead: ${userName(job.leadId)}${job.techIds.length ? " · Tech: " + job.techIds.map(userName).join(", ") : ""}`];
+  if (job.finishNote) L.push(`⚑ Finished with open phases: ${job.finishNote}`);
+  const clocks = jobLists(job).map(code => { const p = listPausedTotal(job, code); return `${LISTS[code].title} ${fmtD(listActiveTotal(job, code))} active${p ? ` (paused ${fmtD(p)})` : ""}`; }); if (clocks.length) L.push(`Checklists: ${clocks.join(" · ")}`);
+  const ov = overruns(job); if (ov.length) { L.push(""); L.push("RAN LONG"); ov.forEach(o => L.push(`• ${LISTS[o.code].title} ${o.ph[0]} ${o.ph[1]}: ${fmtD(o.s.duration)} (target ~${o.s.target}m)`)); }
+  const notes = allNotes(job); if (notes.length) { L.push(""); L.push("NOTES"); notes.forEach(n => L.push(`• ${n.where}: ${n.what}`)); } else { L.push(""); L.push("No notes."); }
+  const pauses = jobLists(job).flatMap(code => listPauses(job, code).map(p => `• ${LISTS[code].title} paused ${fmtT(p.from)}–${p.open ? "…" : fmtT(p.to)} (${fmtD(p.ms)})${p.reason ? ": " + p.reason : ""}`)); if (pauses.length) { L.push(""); L.push("PAUSES"); pauses.forEach(x => L.push(x)); }
+  return L.join("\n");
+}
+function fullText(job){
+  const L = [summaryText(job), "", "PHASE TIMING (active time only)"];
+  jobLists(job).forEach(code => { const S = LISTS[code]; const st = phaseStats(job, code); const p = listProgress(job, code); const pauses = listPauses(job, code);
+    L.push(""); L.push(`${S.title.toUpperCase()} — ${p.d} of ${p.t} phases · ${fmtD(listActiveTotal(job, code))} active · ${fmtD(listPausedTotal(job, code))} paused`);
+    S.phases.forEach((ph, pi) => { const s = st[pi]; L.push(` ${ph[0]} ${ph[1]} — ${s.complete ? `${fmtT(s.startAt)}→${fmtT(s.endAt)} (${fmtD(s.duration)}${s.target ? ` / ~${s.target}m` : ""})${s.over ? " RAN LONG" : ""}` : "NOT DONE"}`);
+      pausesInPhase(pauses, st, pi).forEach(p => L.push(`   ❚❚ paused ${fmtT(p.from)}–${p.open ? "…" : fmtT(p.to)} (${fmtD(p.ms)}): ${p.reason || "no reason given"}`)); });
+    pausesInPhase(pauses, st, -1).forEach(p => L.push(` ❚❚ paused after last phase ${fmtT(p.from)}–${p.open ? "…" : fmtT(p.to)} (${fmtD(p.ms)}): ${p.reason || "no reason given"}`)); });
+  return L.join("\n");
+}
+
+// ---------- UI state ----------
+const ui = { screen:"login", jobId:null, pane:0, histFilter:"all", histDetail:null, newjob:null, editUser:null, sheet:false, open:new Set(), closed:new Set(), clientQ:"", clientId:null, clientEdit:false };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = sel => document.querySelector(sel);
+const app = document.getElementById("app");
+let toastT; function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2200); }
+function applyTheme(){ const r = document.documentElement; if (DB.theme === "light" || DB.theme === "dark") r.setAttribute("data-theme", DB.theme); else r.removeAttribute("data-theme"); }
+const NAV_KEYS = ["screen","jobId","pane","histFilter","histDetail","clientId","clientEdit","editUser","clientQ","newjobFrom"];
+const navState = () => Object.fromEntries(NAV_KEYS.map(k => [k, ui[k]]));
+let navDir = "forward";
+// The app keeps its own trail of screens. Back = one step to where you came from, with that screen's scroll position.
+// Screens you are done with (a New job form once the car is on the board, a job once it is finished) are replaced, never revisited.
+const navStack = [];
+const snapAll = () => { const m = $(".main"); const panes = {}; document.querySelectorAll(".pane").forEach(p => panes[p.dataset.code] = p.scrollTop); return { main: m ? m.scrollTop : 0, panes }; };
+function go(screen, extra, opts){
+  const o = opts || {}; if (screen !== "job") releaseWake();
+  if (!o.back && !o.replace && ui.screen !== "login" && DB.ready) { navStack.push({ ui:navState(), scroll:snapAll() }); if (navStack.length > 25) navStack.shift(); }
+  if (screen === "job" && extra && extra.jobId !== ui.jobId) { ui.open = new Set(); ui.closed = new Set(); }
+  Object.assign(ui, {screen, sheet:false}, extra || {}); closeSheet(); ui.fresh = true; navDir = o.back ? "back" : "forward";
+  render(); ui.fresh = false;
+}
+function appBack(){
+  if ($("#sheet")) { closeSheet(); return; }
+  const entry = navStack.pop();
+  if (!entry || entry.ui.screen === "login") { if (ui.screen !== "home") go("home", null, { back:true }); return; }
+  releaseWake(); Object.assign(ui, entry.ui, { sheet:false }); closeSheet(); ui.fresh = true; navDir = "back"; render(); ui.fresh = false;
+  const m = $(".main"); if (m) m.scrollTop = entry.scroll.main; document.querySelectorAll(".pane").forEach(p => { if (entry.scroll.panes[p.dataset.code] != null) p.scrollTop = entry.scroll.panes[p.dataset.code]; });
+}
+// Edge swipe (from the left edge, rightwards) = straight back to the job board from anywhere. The Back button retraces your steps instead.
+function goBoard(){ if ($("#sheet")) closeSheet(); navStack.length = 0; if (ui.screen !== "home") go("home", null, { back:true }); }
+(() => { let sx = null, sy = null, fired = false;
+  document.addEventListener("touchstart", e => { const t = e.touches[0]; sx = t.clientX <= 24 ? t.clientX : null; sy = t.clientY; fired = false; }, { passive:true });
+  document.addEventListener("touchmove", e => { if (sx == null || fired) return; const t = e.touches[0]; const dx = t.clientX - sx, dy = Math.abs(t.clientY - sy); if (dx > 70 && dy < 50 && ui.screen !== "home") { fired = true; goBoard(); } }, { passive:true });
+  document.addEventListener("touchend", () => { sx = null; }, { passive:true });
+})();
+// scroll memory: a redraw of the same screen keeps its place; only a real navigation starts at the top
+function snapScroll(){ if (ui.fresh) return null; const m = $(".main"); const panes = {}; document.querySelectorAll(".pane").forEach(p => panes[p.dataset.code] = p.scrollTop); return { main: m ? m.scrollTop : 0, panes }; }
+function restoreScroll(sc){ if (!sc) { const m = $(".main"); if (m) { m.classList.add(navDir === "back" ? "enter-back" : "enter"); setTimeout(() => m.classList.remove("enter", "enter-back"), 220); } return; } const m = $(".main"); if (m) m.scrollTop = sc.main; document.querySelectorAll(".pane").forEach(p => { if (sc.panes[p.dataset.code] != null) p.scrollTop = sc.panes[p.dataset.code]; }); }
+let liveTimer = null; function setLive(fn){ clearInterval(liveTimer); liveTimer = fn ? setInterval(fn, 1000) : null; }
+let wake = null; async function requestWake(){ try { if ("wakeLock" in navigator && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } } catch(e){} }
+function releaseWake(){ try { if (wake) { wake.release(); wake = null; } } catch(e){} }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && ui.screen === "job") requestWake(); });
+
+// ---------- sheets (in-app replacements for prompt/confirm) ----------
+function closeSheet(){ const s = $("#sheet"); if (!s) return; s.removeAttribute("id"); s.querySelectorAll("[id]").forEach(e => e.removeAttribute("id")); s.classList.add("out"); s.style.pointerEvents = "none"; setTimeout(() => s.remove(), 170); }
+function openSheet(title, bodyHtml, opts){
+  closeSheet(); const o = opts || {};
+  document.body.insertAdjacentHTML("beforeend", `<div class="sheetwrap" id="sheet"><div class="sheet"><div class="sh"><h2>${title}</h2><button class="btn small" id="sheetclose">${esc(o.closeLabel || "Cancel")}</button></div><div class="sb">${bodyHtml}</div></div></div>`);
+  const sheet = $("#sheet"); let closed = false;
+  const close = () => { if (closed) return; closed = true; sheet.removeAttribute("id"); sheet.querySelectorAll("[id]").forEach(e => e.removeAttribute("id")); sheet.classList.add("out"); sheet.style.pointerEvents = "none"; setTimeout(() => sheet.remove(), 170); if (o.onClose) o.onClose(); };
+  $("#sheetclose").onclick = close; sheet.onclick = e => { if (e.target === sheet) close(); };
+  return { el:sheet, close };
+}
+function textSheet(o){ // {title, label, value, placeholder, onSave(text), allowEmpty, saveLabel, hint}
+  const s = openSheet(o.title, `<div class="notegroup">${o.label ? `<h3>${o.label}</h3>` : ""}<textarea id="sh_text" placeholder="${esc(o.placeholder || "")}">${esc(o.value || "")}</textarea><div class="sheetbtns"><button class="btn primary" id="sh_save">${esc(o.saveLabel || "Save")}</button>${o.value && !o.allowEmpty ? `<button class="btn ghost danger" id="sh_clear">Remove</button>` : ""}</div></div>${o.hint ? `<div class="hint">${o.hint}</div>` : ""}`);
+  const ta = $("#sh_text"); setTimeout(() => ta.focus(), 80);
+  $("#sh_save").onclick = () => { const v = ta.value.trim(); if (!v && !o.allowEmpty) { ta.focus(); return; } s.close(); o.onSave(v); };
+  const c = $("#sh_clear"); if (c) c.onclick = () => { s.close(); o.onSave(""); };
+}
+function timeSheet(o){ // {title, ts, hint, onSave(ts), onUndo?, undoLabel}
+  const s = openSheet(o.title, `<div class="notegroup"><input class="timein num" id="sh_time" type="time" value="${hhmm(o.ts)}"><div class="sheetbtns"><button class="btn primary" id="sh_save">Save time</button>${o.onUndo ? `<button class="btn ghost danger" id="sh_undo">${esc(o.undoLabel || "Undo")}</button>` : ""}</div></div>${o.hint ? `<div class="hint">${o.hint}</div>` : ""}`);
+  $("#sh_save").onclick = () => { const ts = withTime(o.ts, $("#sh_time").value); if (!ts) { toast("Pick a time"); return; } s.close(); o.onSave(ts); };
+  const u = $("#sh_undo"); if (u) u.onclick = () => { s.close(); o.onUndo(); };
+}
+function confirmSheet(o){ // {title, text, ok, danger, onOk}
+  const s = openSheet(o.title, `<div class="notegroup"><div style="font-size:15px;line-height:1.45">${o.text}</div><div class="sheetbtns"><button class="btn ${o.danger ? "ghost danger" : "primary"}" id="sh_ok">${esc(o.ok || "OK")}</button></div></div>`);
+  $("#sh_ok").onclick = () => { s.close(); o.onOk(); };
+}
+
+function pickerSheet(o){ // {title, items:[{label, sub}], placeholder, newLabel, onPick(label)}
+  const s = openSheet(o.title, `<div class="notegroup" style="padding-top:10px"><input class="pickq" id="pk_q" placeholder="${esc(o.placeholder || "Search…")}" autocomplete="off" autocapitalize="words"><div class="picklist" id="pk_list"></div></div>`);
+  const q = $("#pk_q"), list = $("#pk_list");
+  const draw = () => {
+    const t = q.value.trim().toLowerCase(); const words = t.split(/\s+/).filter(Boolean);
+    const hits = o.items.filter(it => !t || words.every(w => it.label.toLowerCase().split(/[^a-z0-9]+/).some(p => p.startsWith(w)) || it.label.toLowerCase().startsWith(t)));
+    const exact = o.items.some(it => it.label.toLowerCase() === t);
+    list.innerHTML = (hits.map(it => `<button class="pickitem" data-v="${esc(it.label)}"><b>${esc(it.label)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</button>`).join("") || (!t ? `<div class="hint">Nothing on file yet. Start typing to add one.</div>` : "")) +
+      (t.length >= 2 && !exact ? `<button class="pickitem new" data-v="${esc(q.value.trim())}"><b>＋ Add “${esc(q.value.trim())}”</b><small>${esc(o.newLabel || "new entry")}</small></button>` : "");
+    list.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { s.close(); o.onPick(b.dataset.v); });
+  };
+  q.oninput = draw; q.onkeydown = e => { if (e.key === "Enter") { const first = list.querySelector(".pickitem:not(.new)") || list.querySelector("[data-v]"); if (first) first.click(); } };
+  draw(); setTimeout(() => q.focus(), 120);
+}
+
+function animateScroll(el, to, ms){ // glide inside a pane
+  const from = el.scrollTop; const max = el.scrollHeight - el.clientHeight; to = Math.max(0, Math.min(max, to)); const d = to - from; if (Math.abs(d) < 2) return;
+  if (!document.hidden && "scrollBehavior" in document.documentElement.style) { el.scrollTo({ top:to, behavior:"smooth" }); return; }
+  const t0 = performance.now(); const ease = x => 1 - Math.pow(1 - x, 3);
+  const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); el.scrollTop = from + d * ease(k); if (k < 1) setTimeout(step, 16); };
+  step();
+}
+
+// ---------- storage health ----------
+function storageWarning(){
+  let framed = false; try { framed = window.top !== window.self; } catch(e){ framed = true; }
+  let ok = true; try { localStorage.setItem("__3x_probe", "1"); ok = localStorage.getItem("__3x_probe") === "1"; localStorage.removeItem("__3x_probe"); } catch(e){ ok = false; }
+  if (ok && !framed) return "";
+  return `<div class="warnbar">⚠ ${!ok ? "This browser is blocking storage, so nothing you enter here will be kept." : "This page is running inside another site's frame (a preview). On iPhone that storage is wiped when you leave."} Open the app at its own web address and add it to your Home Screen.</div>`;
+}
+
+// ---------- render root ----------
+function render(){
+  setLive(null); const sc = snapScroll();
+  if (!DB.ready) return renderSplash();
+  renderScreen(); restoreScroll(sc);
+}
+function renderScreen(){
+  if (!DB.session) { if (DB.setupDone === false) renderSetup(); else renderLogin(); }
+  else if (!me()) renderWaiting();
+  else ({ home:renderHome, newjob:renderNewJob, job:renderJob, report:renderReport, history:renderHistory, team:renderTeam, settings:renderSettings, clients:renderClients, client:renderClient, clocks:renderClocks })[ui.screen === "login" ? "home" : ui.screen]();
+  const w = storageWarning(); if (w) app.insertAdjacentHTML("afterbegin", w);
+}
+// in-place redraws (same screen, keep the scroll position)
+const redraw = fn => { const sc = snapScroll(); fn(); restoreScroll(sc); };
+function topbar(title, sub, right){ const back = ui.screen !== "home" ? `<button class="backbtn" id="topback"><span>‹</span> Back</button>` : `<div class="brand"><b>3X</b> DETAILING · JOB BOARD</div>`; return `<div class="topbar"><div class="row top"><div>${back}</div><div style="display:flex;gap:6px;align-items:center">${right || ""}</div></div><h1>${esc(title)}</h1>${sub ? `<div class="sub">${sub}</div>` : ""}</div>`; }
+function wireNav(){ app.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go)); const tb = $("#topback"); if (tb) tb.onclick = appBack; }
+
+// ---------- first-run setup + login (Firebase) ----------
+let splashT = null;
+function renderSplash(msg){ clearTimeout(splashT); app.innerHTML = `<div class="main"><div class="login"><div class="mark"><b>3X</b> JOB BOARD</div><div class="tag" id="splash_msg">${esc(msg || "Connecting…")}</div><div class="hint" id="splash_hint" style="visibility:hidden">Still working — the first load on a phone needs signal. Hang tight.</div></div></div>`; splashT = setTimeout(() => { const h = $("#splash_hint"); if (h) h.style.visibility = "visible"; }, 6000); }
+function renderWaiting(){
+  const p = DB.users.find(u => u.id === (DB.session && DB.session.userId));
+  if (p && p.active === false) { // signed in to a login that was replaced by a password reset, or removed from the team
+    app.innerHTML = `<div class="main"><div class="login"><div class="mark"><b>3X</b> JOB BOARD</div><div class="tag">${p.replacedBy ? "That password belongs to an older login for " + esc(p.username) + "." : "This login has been removed from the team."}</div><div class="card stack"><div>${p.replacedBy ? "A newer password was set in Team. Sign out, then sign in with the newest one." : "Ask the owner to add you again in Team."}</div><button class="btn primary" id="w_out">Sign out</button></div></div></div>`;
+    $("#w_out").onclick = () => fbSignOut(auth); return;
+  }
+  app.innerHTML = `<div class="main"><div class="login"><div class="mark"><b>3X</b> JOB BOARD</div><div class="tag">Loading your profile…</div><button class="btn ghost" id="w_out">Sign out</button></div></div>`; $("#w_out").onclick = () => fbSignOut(auth); }
+const authErr = e => ({ "auth/invalid-credential":"Wrong username or password.", "auth/invalid-login-credentials":"Wrong username or password.", "auth/wrong-password":"Wrong username or password.", "auth/user-not-found":"Wrong username or password.", "auth/network-request-failed":"No connection. Sign-in needs signal the first time.", "auth/email-already-in-use":"That username is already taken.", "auth/weak-password":"Password needs 6+ characters.", "auth/too-many-requests":"Too many tries — wait a minute." }[e.code] || (e.message || String(e)));
+const cleanUser = u => u.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "").replace(/^[._-]+|[._-]+$/g, "");
+function renderSetup(){
+  app.innerHTML = `<div class="main"><div class="login"><div class="mark"><b>3X</b> JOB BOARD</div><div class="tag">First run for the whole team. Create the owner account — it manages everyone else and works on every phone.</div>
+    <div class="card stack"><div class="field"><label>Your name</label><input id="s_name" placeholder="Sam Schlaich" autocomplete="off"></div><div class="field"><label>Username</label><input id="s_user" placeholder="sam" autocapitalize="none" autocomplete="off"></div><div class="field"><label>Password</label><input id="s_pw" type="password" placeholder="at least 6 characters"></div><div class="err" id="s_err"></div><button class="btn primary" id="s_go">Create owner account</button></div></div></div>`;
+  $("#s_go").onclick = async () => {
+    const name = $("#s_name").value.trim(), user = cleanUser($("#s_user").value), pw = $("#s_pw").value; const b = $("#s_go");
+    if (!name || !user || pw.length < 6) { $("#s_err").textContent = "Name, username and a 6+ character password are required."; return; }
+    b.disabled = true; $("#s_err").textContent = "";
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, authEmailFor(user, 1), pw); const uidv = cred.user.uid;
+      const batch = writeBatch(fdb);
+      batch.set(doc(fdb, "users", uidv), { name, username:user, role:"owner", active:true, authEmail:authEmailFor(user, 1), createdAt:Date.now() });
+      batch.set(doc(fdb, "usernames", user), { uid:uidv, authEmail:authEmailFor(user, 1), n:1 });
+      batch.set(doc(fdb, "meta", "setup"), { ownerUid:uidv, createdAt:Date.now() });
+      await batch.commit(); DB.setupDone = true; toast("Owner account created");
+    } catch(e){ $("#s_err").textContent = authErr(e); b.disabled = false; }
+  };
+}
+// which sign-in a username points at right now: plain web request first (fast, no live channel needed), database client as the fallback
+const LOGIN_KEY = "3x_jobboard_logins";
+const rememberedLogin = user => { try { return (JSON.parse(localStorage.getItem(LOGIN_KEY) || "{}"))[user] || null; } catch(e){ return null; } };
+const rememberLogin = (user, email) => { try { const m = JSON.parse(localStorage.getItem(LOGIN_KEY) || "{}"); m[user] = email; localStorage.setItem(LOGIN_KEY, JSON.stringify(m)); } catch(e){} };
+async function currentAuthEmail(user){
+  const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code:"timeout" }), ms))]);
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/usernames/${encodeURIComponent(user)}?key=${firebaseConfig.apiKey}`, { signal:ctl.signal, cache:"no-store" }); clearTimeout(t);
+    if (r.status === 404) return null;
+    if (r.ok) { const d = await r.json(); const f = d.fields || {}; if (f.renamedTo && f.renamedTo.stringValue) return { renamedTo:f.renamedTo.stringValue }; const em = f.authEmail && f.authEmail.stringValue; if (em) return em; }
+  } catch(e){}
+  try { const snap = await withTimeout(getDoc(doc(fdb, "usernames", user)), 6000); if (!snap.exists()) return null; const d = snap.data(); return d.renamedTo ? { renamedTo:d.renamedTo } : (d.authEmail || undefined); } catch(e){ return undefined; }
+}
+function renderLogin(){
+  app.innerHTML = `<div class="main"><div class="login"><div class="mark"><b>3X</b> JOB BOARD</div><div class="tag">Sign in to run today's checklists.</div>
+    <div class="card stack"><div class="field"><label>Username</label><input id="l_user" autocapitalize="none" autocomplete="username" value="${esc(ui.loginUser || "")}"></div><div class="field"><label>Password</label><input id="l_pw" type="password" autocomplete="current-password"></div><div class="err" id="l_err"></div><button class="btn primary" id="l_go">Sign in</button></div><div class="hint">Accounts are created by the owner in Team. Same username and password on every phone.</div></div></div>`;
+  const tryLogin = async () => {
+    const user = cleanUser($("#l_user").value), pw = $("#l_pw").value; const b = $("#l_go"); if (!user || !pw) return;
+    b.disabled = true; b.textContent = "Signing in…"; $("#l_err").textContent = "";
+    try {
+      // v7.1: ask which login is CURRENT for this username before trying a password. A password reset moves the username to a new login, and trying the original one first could land on a retired login.
+      const first = authEmailFor(user, 1), bad = e => /invalid-credential|invalid-login-credentials|user-not-found|wrong-password/.test((e && e.code) || "");
+      const current = await currentAuthEmail(user); // string = current login · null = no such username · undefined = could not check · {renamedTo}
+      if (current && current.renamedTo) { $("#l_err").textContent = `That username changed to "${current.renamedTo}". Sign in with ${current.renamedTo}.`; $("#l_user").value = current.renamedTo; b.disabled = false; b.textContent = "Sign in"; return; }
+      const order = current ? [current] : current === null ? [first] : [...new Set([rememberedLogin(user), first].filter(Boolean))];
+      let ok = false, lastErr = null;
+      for (const email of order) { try { await signInWithEmailAndPassword(auth, email, pw); rememberLogin(user, email); ok = true; break; } catch(e1){ lastErr = e1; if (!bad(e1)) throw e1; } }
+      if (!ok) throw lastErr;
+      renderSplash("Signed in · loading your board…");
+    }
+    catch(e){ $("#l_err").textContent = authErr(e); b.disabled = false; b.textContent = "Sign in"; }
+  };
+  $("#l_go").onclick = tryLogin; $("#l_pw").onkeydown = e => { if (e.key === "Enter") tryLogin(); }; setTimeout(() => $("#l_user").focus(), 50);
+}
+
+// ---------- home ----------
+function jobCard(job){
+  const p = jobProgress(job); const done = job.status === "done";
+  const lists = jobLists(job).map(c => { const s = listStatus(job, c); return `<div><b>${esc(LISTS[c].short)}</b><span class="st ${s.cls}" data-lst="${job.id}:${c}">${esc(s.text)}</span></div>`; }).join("");
+  const meta = [`<span class="pill dark">${esc(userName(job.leadId))}</span>`, ...jobServiceNames(job).map(n => `<span class="pill">${esc(n)}</span>`),
+    done ? `<span class="pill good">Done · ${fmtD(jobTotal(job))}</span>` : (job.arrivedAt ? `<span class="pill warn num">On site · <span data-live="total-${job.id}">${fmtD(jobTotal(job))}</span></span>` : `<span class="pill">Not arrived</span>`)].join("");
+  const canDel = ["owner","lead"].includes((me() || {}).role);
+  const actions = (done ? "" : `<button class="sw-done" data-swdone="${job.id}">✓ Complete</button>`) + (canDel ? `<button class="sw-del" data-swdel="${job.id}">Delete</button>` : "");
+  return `<div class="swipe" data-sw="${job.id}" data-w="${(done ? 0 : 92) + (canDel ? 92 : 0)}"><div class="sw-actions">${actions}</div><button class="jobcard ${done ? "done" : ""}" data-job="${job.id}"><div class="jc-body"><div class="jc-top"><div><h3>${esc(job.vehicle)}</h3><div class="jc-client">${esc(job.client)} · ${fmtDate(job.date)}</div></div><div class="eyebrow num">${p.d}/${p.t} phases</div></div><div class="jc-lists">${lists}</div><div class="jc-meta">${meta}</div></div><div class="bar"><i style="width:${p.pct}%"></i></div></button></div>`;
+}
+let openSwipe = null;
+function wireSwipes(){ // slide a job card left to reveal Complete / Delete
+  app.querySelectorAll(".swipe").forEach(sw => {
+    const card = sw.querySelector(".jobcard"); const W = +sw.dataset.w || 0; if (!W) return;
+    let x0 = 0, y0 = 0, dx = 0, open = false, dragging = false, axis = null;
+    const setX = v => { card.style.transform = `translateX(${v}px)`; };
+    const close = () => { open = false; setX(0); if (openSwipe === close) openSwipe = null; };
+    card.addEventListener("pointerdown", e => { x0 = e.clientX; y0 = e.clientY; dx = 0; axis = null; dragging = false; });
+    card.addEventListener("pointermove", e => {
+      if (!e.buttons && e.pointerType === "mouse") return;
+      const mx = e.clientX - x0, my = e.clientY - y0;
+      if (!axis) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; axis = Math.abs(mx) > Math.abs(my) ? "x" : "y"; if (axis === "x") { dragging = true; sw.classList.add("dragging"); if (openSwipe && openSwipe !== close) openSwipe(); try { card.setPointerCapture(e.pointerId); } catch(_){} } }
+      if (axis !== "x") return; e.preventDefault();
+      dx = Math.max(-W - 20, Math.min(0, (open ? -W : 0) + mx)); setX(dx);
+    });
+    const end = () => { sw.classList.remove("dragging"); if (!dragging) { if (open) { close(); } return; } open = dx < -W / 2; setX(open ? -W : 0); if (open) openSwipe = close; setTimeout(() => { dragging = false; }, 0); };
+    card.addEventListener("pointerup", end); card.addEventListener("pointercancel", end);
+    card.addEventListener("click", e => { if (dragging || open) { e.stopImmediatePropagation(); e.preventDefault(); if (open && !dragging) close(); } }, true);
+  });
+  app.querySelectorAll("[data-swdone]").forEach(b => b.onclick = () => { const job = DB.jobs.find(j => j.id === b.dataset.swdone); if (job) finishJob(job); });
+  app.querySelectorAll("[data-swdel]").forEach(b => b.onclick = () => { const job = DB.jobs.find(j => j.id === b.dataset.swdel); if (!job) return; confirmSheet({ title:`Delete ${esc(job.vehicle)}?`, text:`${esc(job.client)} · ${fmtDate(job.date)}. The job and its timing are removed for everyone. This cannot be undone.`, ok:"Delete job", danger:true, onOk: () => { deleteJob(job.id); toast("Deleted"); render(); } }); });
+}
+function renderHome(){
+  const u = me(); const active = DB.jobs.filter(j => j.status === "active").sort((a,b) => jobLastActivity(b) - jobLastActivity(a));
+  const recent = DB.jobs.filter(j => j.status === "done").sort((a,b) => b.finishedAt - a.finishedAt).slice(0,3);
+  const ini = u.name.split(" ").map(x => x[0]).join("").slice(0,2).toUpperCase();
+  app.innerHTML = topbar("Job board", new Date().toLocaleDateString([], {weekday:"long", month:"long", day:"numeric"}), `<span class="who"><i>${esc(ini)}</i>${esc(u.name.split(" ")[0])}</span><button class="tbtn" data-go="settings">⚙</button>`) +
+    `<div class="main"><div class="stack">
+      <div class="sect-title"><h2>Active jobs</h2><div style="display:flex;gap:8px;align-items:center">${active.length ? `<button class="btn small" data-go="clocks" style="background:var(--ink);color:#fff">⏱ Clocks</button>` : ""}<span class="pill">${active.length} car${active.length === 1 ? "" : "s"}</span></div></div>
+      ${active.length ? active.map(jobCard).join("") : `<div class="card empty">${DB.jobsReady ? "No cars on the board. Start a job when you pull up." : "Loading jobs…"}</div>`}
+      <div class="sect-title" style="margin-top:8px"><h2>Recent</h2><div style="display:flex;gap:6px"><button class="btn small ghost" data-go="clients">Clients</button><button class="btn small ghost" data-go="history">History & stats</button></div></div>
+      ${recent.length ? recent.map(jobCard).join("") : `<div class="card empty">${DB.jobsReady ? "Finished jobs show up here with their timing." : "Loading…"}</div>`}
+      ${isOwner() ? `<button class="btn ghost" data-go="team">Manage team</button>` : ""}
+    </div></div><div class="actionbar"><button class="primary" data-go="newjob">+ New job</button></div>`;
+  wireNav(); app.querySelectorAll("[data-job]").forEach(b => b.onclick = () => openJob(b.dataset.job)); wireSwipes();
+  setLive(() => { DB.jobs.filter(j => j.status === "active").forEach(j => { const el = app.querySelector(`[data-live="total-${j.id}"]`); if (el) el.textContent = fmtD(jobTotal(j)); jobLists(j).forEach(c => { const e = app.querySelector(`[data-lst="${j.id}:${c}"]`); if (e) { const s = listStatus(j, c); e.textContent = s.text; e.className = "st " + s.cls; } }); }); });
+}
+function openJob(id){ const job = DB.jobs.find(j => j.id === id); if (!job) return; if (job.status === "done") go("report", {jobId:id}); else go("job", {jobId:id, pane:0}); }
+
+// ---------- new job ----------
+function renderNewJob(){
+  const u = me(); const nj = ui.newjob || (ui.newjob = { date: todayISO(), client:"", vehicle:"", serviceIds:[], leadId: u.role === "tech" ? (DB.users.find(x => x.role !== "tech") || u).id : u.id, techIds:[] });
+  const people = DB.users; const lists = listsForServices(nj.serviceIds); const groups = [...new Set(SERVICES.map(s => s.group))];
+  const backTo = () => { ui.newjob = null; ui.newjobFrom = null; appBack(); };
+  app.innerHTML = topbar("New job", "One job per car. Pick every service this car is getting.", "") +
+   `<div class="main"><div class="stack">
+    <div class="card" style="padding:14px"><div class="stack">
+      <div class="field"><label>Client</label><button class="pick ${nj.client ? "set" : ""}" id="n_client">${nj.client ? esc(nj.client) : "Choose client"}<span class="chev">▾</span></button></div>
+      <div class="field"><label>Vehicle</label><button class="pick ${nj.vehicle ? "set" : ""}" id="n_vehicle" ${nj.client ? "" : "disabled"}>${nj.vehicle ? esc(nj.vehicle) : (nj.client ? "Choose vehicle" : "Pick the client first")}<span class="chev">▾</span></button></div>
+      <div class="field"><label>Date</label><input id="n_date" type="date" value="${nj.date}"></div>
+      <div class="field"><label>Team lead</label><select id="n_lead">${people.map(p => `<option value="${p.id}" ${p.id === nj.leadId ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div>
+      <div class="field"><label>Technicians on this car</label><div class="chips">${people.filter(p => p.id !== nj.leadId).map(p => `<button class="choice ${nj.techIds.includes(p.id) ? "on" : ""}" data-tech="${p.id}">${esc(p.name)}</button>`).join("") || `<span style="color:var(--muted);font-size:13px">No other team members yet.</span>`}</div></div>
+    </div></div>
+    <div class="sect-title"><h2>Services</h2><span class="pill">${lists.length} checklist${lists.length === 1 ? "" : "s"}</span></div>
+    <div class="card" style="padding:12px"><div class="stack">${groups.map(g => `<div class="eyebrow">${esc(g)}</div><div class="chips">${SERVICES.filter(s => s.group === g).map(s => `<button class="choice ${nj.serviceIds.includes(s.id) ? "on" : ""}" data-svc="${s.id}">${esc(s.name)}<small>${esc(s.price)} · ${s.lists.map(c => LISTS[c].title).join(" + ")}${s.lists.some(c => LISTS[c].generic) ? " (timed only, no SOP yet)" : ""}</small></button>`).join("")}</div>`).join("")}</div></div>
+    <div class="err" id="n_err"></div></div></div>
+   <div class="actionbar"><button class="narrow" id="n_cancel">Cancel</button><button class="primary" id="n_go">Put this car on the board</button></div>`;
+  wireNav(); $("#n_cancel").onclick = backTo; $("#topback").onclick = backTo;
+  const readForm = () => { nj.date = $("#n_date").value || todayISO(); nj.leadId = $("#n_lead").value; };
+  $("#n_client").onclick = () => { readForm(); pickerSheet({ title:"Client", items:DB.clients.map(c => ({ label:c.name, sub:c.vehicles.length ? `${c.vehicles.length} vehicle${c.vehicles.length === 1 ? "" : "s"} on file` : "" })), placeholder:"Type a name…", newLabel:"new client", onPick: v => { if (v !== nj.client) nj.vehicle = ""; nj.client = v; redraw(renderNewJob); } }); };
+  $("#n_vehicle").onclick = () => { readForm(); if (!nj.client) return; pickerSheet({ title:`${esc(nj.client)} · vehicle`, items:clientVehicles(nj.client).map(v => ({ label:v })), placeholder:"Type a make and model…", newLabel:"new vehicle", onPick: v => { nj.vehicle = v; redraw(renderNewJob); } }); };
+  $("#n_lead").onchange = () => { readForm(); nj.techIds = nj.techIds.filter(id => id !== nj.leadId); redraw(renderNewJob); };
+  app.querySelectorAll("[data-tech]").forEach(b => b.onclick = () => { readForm(); const id = b.dataset.tech; nj.techIds = nj.techIds.includes(id) ? nj.techIds.filter(x => x !== id) : [...nj.techIds, id]; redraw(renderNewJob); });
+  app.querySelectorAll("[data-svc]").forEach(b => b.onclick = () => { readForm(); const id = b.dataset.svc; nj.serviceIds = nj.serviceIds.includes(id) ? nj.serviceIds.filter(x => x !== id) : [...nj.serviceIds, id]; redraw(renderNewJob); });
+  $("#n_go").onclick = () => {
+    readForm();
+    if (!nj.client.trim() || !nj.vehicle.trim()) { $("#n_err").textContent = "Client and vehicle are required."; return; }
+    if (!nj.serviceIds.length) { $("#n_err").textContent = "Pick at least one service."; return; }
+    const job = { id:uid(), createdAt:Date.now(), date:nj.date, client:nj.client.trim(), vehicle:nj.vehicle.trim(), serviceIds:SERVICES.map(s => s.id).filter(id => nj.serviceIds.includes(id)), extraLists:[], leadId:nj.leadId, techIds:nj.techIds, arrivedAt:null, finishedAt:null, status:"active", notes:"", finishNote:"", lists:{} };
+    listsForServices(job.serviceIds).forEach(c => job.lists[c] = { phases:{}, flags:{}, notes:"", runs:[] });
+    learnClient(job.client, job.vehicle); DB.jobs.push(job); saveJob(job); ui.newjob = null; ui.newjobFrom = null; toast("On the board"); go("job", {jobId:job.id, pane:0}, { replace:true });
+  };
+}
+function anotherCar(job){ ui.newjob = { date:job.date, client:job.client, vehicle:"", serviceIds:[...job.serviceIds], leadId:job.leadId, techIds:[...job.techIds] }; go("newjob", { newjobFrom:job.id }); }
+
+// ---------- job runner ----------
+function renderJob(){
+  const job = DB.jobs.find(j => j.id === ui.jobId); if (!job) return go("home");
+  const active = DB.jobs.filter(j => j.status === "active").sort((a,b) => a.createdAt - b.createdAt);
+  const lists = jobLists(job); const p = jobProgress(job); if (ui.pane >= lists.length) ui.pane = 0;
+  const crew = `${esc(job.client)} · ${fmtDate(job.date)} · ${esc(userName(job.leadId))}${job.techIds.length ? " + " + job.techIds.map(userName).map(esc).join(", ") : ""}`;
+  app.innerHTML = `
+   <div class="jobtop"><div class="row top"><button class="backbtn" id="topback"><span>‹</span> Back</button><div style="display:flex;gap:6px"><button class="tbtn" data-go="clocks">⏱ Clocks</button><button class="tbtn" id="anothercar">+ Car</button></div></div>
+     ${active.length > 1 ? `<div class="carchips">${active.map(j => `<button class="carchip ${j.id === job.id ? "on" : ""}" data-switch="${j.id}"><i>●</i> ${esc(j.vehicle)}<small class="num">${jobProgress(j).pct}%</small></button>`).join("")}</div><div class="sub">${crew}</div>` : `<h1>${esc(job.vehicle)}</h1><div class="sub">${crew}</div>`}
+     <div class="stats"><button class="st" id="arrive"><div class="k">Arrived</div><div class="v ${job.arrivedAt ? "" : "red"} num">${job.arrivedAt ? fmtT(job.arrivedAt) : "Tap to start"}</div></button><div class="st"><div class="k">On site</div><div class="v num" data-live="total">${fmtD(jobTotal(job))}</div></div><div class="st"><div class="k">Phases</div><div class="v num" id="prog">${p.d}<span style="font-size:13px;color:#8E8E99">/${p.t}</span></div></div></div></div>
+   <div class="main noscroll">
+     ${lists.length > 1 ? `<div class="tabs">${lists.map((c,i) => { const lp = listProgress(job,c); const pz = listPausedSince(job,c); return `<button class="tab ${i === ui.pane ? "on" : ""}" data-pane="${i}"><div class="t">${esc(LISTS[c].short)}</div><div class="p num ${pz ? "paused" : ""}">${pz ? "❚❚ paused" : `${lp.d}/${lp.t}`}</div><div class="ul"></div></button>`; }).join("")}</div>` : ""}
+     <div class="panes" id="panes">${lists.map(c => renderPane(job, c)).join("")}</div></div>
+   <div class="actionbar"><button class="narrow" id="notesbtn">Notes${allNotes(job).length ? ` · ${allNotes(job).length}` : ""}</button><button class="${p.d === p.t ? "primary" : ""}" id="finish">${p.d === p.t ? "Finish job" : `Finish · ${p.t - p.d} left`}</button></div>`;
+  wireNav(); requestWake();
+  $("#anothercar").onclick = () => anotherCar(job);
+  app.querySelectorAll("[data-switch]").forEach(b => b.onclick = () => go("job", {jobId:b.dataset.switch, pane:0}));
+  const panes = $("#panes"); panes.scrollLeft = ui.pane * panes.clientWidth;
+  app.querySelectorAll("[data-pane]").forEach(b => b.onclick = () => { ui.pane = +b.dataset.pane; syncTabs(); panes.scrollTo({left: ui.pane * panes.clientWidth, behavior:"smooth"}); });
+  let raf = 0; panes.addEventListener("scroll", () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const i = Math.round(panes.scrollLeft / panes.clientWidth); if (i !== ui.pane) { ui.pane = i; syncTabs(); } }); });
+  function syncTabs(){ app.querySelectorAll("[data-pane]").forEach(b => b.classList.toggle("on", +b.dataset.pane === ui.pane)); }
+  $("#arrive").onclick = () => {
+    if (!job.arrivedAt) { job.arrivedAt = Date.now(); ensureRuns(job); const n = adoptSetup(job); saveJob(job); toast("Started " + fmtT(job.arrivedAt) + (n ? ` · Unload & Setup already done for ${job.client}` : " · all checklists running")); renderJob(); return; }
+    timeSheet({ title:"Arrival time", ts:job.arrivedAt, hint:"Every checklist's clock starts here.", onSave: ts => { const old = job.arrivedAt; job.arrivedAt = ts; jobLists(job).forEach(c => { const r = runsOf(job, c); if (r.length && r[0].start === old) r[0].start = ts; }); ensureRuns(job); saveJob(job); redraw(renderJob); } });
+  };
+  panes.querySelectorAll(".pane").forEach(pane => wirePane(job, pane));
+  $("#notesbtn").onclick = () => openNotes(job);
+  $("#finish").onclick = () => finishJob(job);
+  setLive(() => {
+    const el = app.querySelector('[data-live="total"]'); if (el) el.textContent = fmtD(jobTotal(job));
+    app.querySelectorAll("[data-live-ph]").forEach(e => { const [code, pi] = e.dataset.livePh.split(":"); const s = phaseStats(job, code)[+pi]; if (s.running) { e.textContent = fmtD(s.elapsed); e.parentElement.classList.toggle("over", s.over); } });
+    app.querySelectorAll("[data-live-clock]").forEach(e => { const code = e.dataset.liveClock; const pz = listPausedSince(job, code); e.textContent = pz ? `paused ${fmtD(Date.now() - pz.end)}${pz.reason ? " · " + pz.reason : ""}` : `${fmtD(listActiveTotal(job, code))} active${listPausedTotal(job, code) ? " · " + fmtD(listPausedTotal(job, code)) + " paused" : ""}`; });
+  });
+  if (ui.sheet === "notes") openNotes(job);
+}
+function renderPane(job, code){
+  const S = LISTS[code]; const st = phaseStats(job, code); const L = job.lists[code]; const lp = listProgress(job, code);
+  const pz = listPausedSince(job, code); const running = listRunning(job, code);
+  const clock = !job.arrivedAt ? `<div class="clockline idle"><div class="cl"><b>Clock</b>starts when you tap Arrived</div></div>`
+    : job.finishedAt ? "" : pz ? `<div class="clockline paused"><div class="cl"><b>❚❚ Paused</b><span data-live-clock="${code}">paused ${fmtD(Date.now() - pz.end)}${pz.reason ? " · " + esc(pz.reason) : ""}</span></div><button class="btn small primary" data-resume="${code}">Resume</button></div>`
+    : running ? `<div class="clockline running"><div class="cl"><b>● Running</b><span data-live-clock="${code}">${fmtD(listActiveTotal(job, code))} active${listPausedTotal(job, code) ? " · " + fmtD(listPausedTotal(job, code)) + " paused" : ""}</span>${workersOf(job, code).length ? `<div class="who">on it: ${workersOf(job, code).map(userName).map(n => esc(n.split(" ")[0])).join(", ")}</div>` : ""}</div><button class="btn small" data-pause="${code}">Pause</button></div>`
+    : `<div class="clockline idle"><div class="cl"><b>Clock stopped</b></div><button class="btn small primary" data-resume="${code}">Resume</button></div>`;
+  return `<div class="pane" data-code="${code}">
+   <div class="panehead"><div><div class="eyebrow">${S.sop ? "3XD " + code : "Timed service"}</div><h2>${esc(S.title)}</h2></div><div class="c num">${lp.d}/${lp.t} phases · ${fmtD(listSpan(job, code))}</div></div>
+   ${clock}
+   ${S.phases.map((ph, pi) => { const s = st[pi]; const key = code + ":" + pi; const open = ui.open.has(key) || (s.current && !ui.closed.has(key));
+     const tgt = s.target ? ` / ~${s.target}m` : "";
+     const right = s.complete ? `<div class="d done num ${s.over ? "over" : ""}">${fmtD(s.duration)}<span style="font-size:12px;font-weight:600;opacity:.75">${tgt}</span></div><div class="w num">${fmtT(s.startAt)} → ${fmtT(s.endAt)}${s.over ? " · ran long" : ""}</div>`
+       : s.running ? `<div class="d live num ${s.over ? "over" : ""}"><span data-live-ph="${code}:${pi}">${fmtD(s.elapsed)}</span><span style="font-size:12px;font-weight:600;opacity:.75">${tgt}</span></div><div class="w">${pz ? "paused" : "in progress"}</div>`
+       : `<div class="d idle">—</div><div class="w">${s.current ? "waiting on arrival" : (s.target ? `~${s.target} min` : "up next")}</div>`;
+     const hasNotes = Object.keys(L.flags).some(k => k.startsWith(pi + "_"));
+     const body = open ? `${ph[4] ? `<div class="policy">${esc(ph[4])}</div>` : ""}
+       <div class="steps">${ph[3].map((txt, ii) => { const fl = L.flags[pi+"_"+ii]; return `<div class="step"><div class="dot"></div><div class="txt">${esc(txt)}${fl ? `<div class="flag">⚑ ${esc(fl)}</div>` : ""}</div></div>`; }).join("")}${L.flags[pi+"_g"] ? `<div class="flag">⚑ ${esc(L.flags[pi+"_g"])}</div>` : ""}</div>
+       <div class="phasefoot"><button class="notebtn ${hasNotes ? "has" : ""}" data-note="${code}:${pi}">${hasNotes ? "⚑ Notes" : "＋ Note / flag"}</button><button class="phasebtn ${s.complete ? "" : (s.current ? "" : "wait")}" data-phase="${code}:${pi}">${s.complete ? `✓ Done ${fmtT(s.endAt)} · change` : `${esc(ph[0].replace("PHASE ", "Phase "))} done ✓`}</button></div>` : "";
+     return `<div class="phase ${s.complete ? "done" : ""} ${s.current ? "current" : ""}"><button class="band" data-toggle="${key}"><div class="l"><b><em>${esc(ph[0])}</em> · ${esc(ph[1])}</b><small>${open ? esc(ph[2]) + (pi === 0 && hasSharedSetup(code) ? " · shared with this client's other cars" : "") + (ph[1] === CLOSEOUT_PHASE ? " · one close-out covers every checklist on this car" : "") : `${ph[3].length} step${ph[3].length === 1 ? "" : "s"}${hasNotes ? " · ⚑ notes" : ""}`}</small></div><div class="r">${right}</div><div class="chev">${open ? "▾" : "▸"}</div></button>${body}</div>`; }).join("")}
+   ${S.footer ? `<div class="hint">➜ ${esc(S.footer)}</div>` : ""}
+   <div class="listnotes"><label>${esc(S.title)} notes</label><textarea data-lnotes="${code}" placeholder="Wins, procedure ideas, vehicle issues…">${esc(L.notes)}</textarea></div></div>`;
+}
+function refreshPane(job, code){
+  const panes = $("#panes"); const old = panes.querySelector(`.pane[data-code="${code}"]`); if (!old) return; const top = old.scrollTop;
+  const tmp = document.createElement("div"); tmp.innerHTML = renderPane(job, code); const fresh = tmp.firstElementChild; old.replaceWith(fresh); fresh.scrollTop = top; panes.scrollLeft = ui.pane * panes.clientWidth;
+  const p = jobProgress(job); const lists = jobLists(job);
+  app.querySelectorAll("[data-pane]").forEach(b => { const c = lists[+b.dataset.pane]; const lp = listProgress(job,c); const pz = listPausedSince(job,c); const el = b.querySelector(".p"); el.textContent = pz ? "❚❚ paused" : `${lp.d}/${lp.t}`; el.classList.toggle("paused", !!pz); });
+  $("#prog").innerHTML = `${p.d}<span style="font-size:13px;color:#8E8E99">/${p.t}</span>`;
+  const fb = $("#finish"); fb.textContent = p.d === p.t ? "Finish job" : `Finish · ${p.t - p.d} left`; fb.classList.toggle("primary", p.d === p.t);
+  $("#notesbtn").textContent = "Notes" + (allNotes(job).length ? ` · ${allNotes(job).length}` : "");
+  const arr = $("#arrive .v"); if (arr && job.arrivedAt) { arr.textContent = fmtT(job.arrivedAt); arr.classList.remove("red"); }
+  wirePane(job, fresh);
+}
+function wirePane(job, pane){
+  pane.querySelectorAll("[data-toggle]").forEach(el => el.onclick = () => { const key = el.dataset.toggle; const [code, pi] = key.split(":"); const s = phaseStats(job, code)[+pi]; const open = ui.open.has(key) || (s.current && !ui.closed.has(key)); if (open) { ui.open.delete(key); if (s.current) ui.closed.add(key); } else { ui.open.add(key); ui.closed.delete(key); }
+    const top0 = el.getBoundingClientRect().top; refreshPane(job, code);
+    const fresh = $("#panes").querySelector(`[data-toggle="${key}"]`); if (fresh) { const p = fresh.closest(".pane"); p.scrollTop += fresh.getBoundingClientRect().top - top0; } });
+  pane.querySelectorAll("[data-phase]").forEach(el => el.onclick = () => {
+    const [code, pi] = el.dataset.phase.split(":"); const L = job.lists[code]; const ph = LISTS[code].phases[+pi];
+    if (L.phases[pi]) { timeSheet({ title:`${esc(ph[0])} · done at`, ts:L.phases[pi], hint:"Change the completion time, or undo the mark.", undoLabel:"Undo this phase", onSave: ts => { L.phases[pi] = ts; saveJob(job); refreshPane(job, code); }, onUndo: () => { delete L.phases[pi]; ui.open.delete(code+":"+pi); saveJob(job); refreshPane(job, code); } }); return; }
+    if (!job.arrivedAt) { job.arrivedAt = Date.now(); ensureRuns(job); toast("Started " + fmtT(job.arrivedAt)); }
+    const ts = Date.now(); L.phases[pi] = ts; ui.open.delete(code+":"+pi); ui.closed.delete(code+":"+(+pi+1));
+    if (Object.keys(L.phases).length === LISTS[code].phases.length) clearWorkers(job, code);
+    if (+pi === 0 && hasSharedSetup(code)) { const n = markSetupEverywhere(ts, job); if (n) toast(`Unload & Setup also marked on ${n} other checklist${n === 1 ? "" : "s"} for ${job.client}`); DB.jobs.filter(j => j.status === "active" && j.date === job.date).forEach(j => saveJob(j)); jobLists(job).forEach(c => refreshPane(job, c)); }
+    else if (ph[1] === CLOSEOUT_PHASE) { const n = markCloseoutEverywhere(ts, job); if (n) toast(`Close-out also marked on ${n} other checklist${n === 1 ? "" : "s"} for this car`); saveJob(job); jobLists(job).forEach(c => refreshPane(job, c)); }
+    else { saveJob(job); refreshPane(job, code); }
+    const next = $("#panes").querySelector(`.pane[data-code="${code}"] .phase.current`); if (next) setTimeout(() => { const pane = next.closest(".pane"); const y = next.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - 10; animateScroll(pane, y, 420); }, 200);
+  });
+  pane.querySelectorAll("[data-note]").forEach(el => el.onclick = () => { const [code, pi] = el.dataset.note.split(":"); phaseNoteSheet(job, code, +pi); });
+  pane.querySelectorAll("[data-pause]").forEach(el => el.onclick = () => openPause(job, el.dataset.pause));
+  pane.querySelectorAll("[data-resume]").forEach(el => el.onclick = () => { resumeList(job, el.dataset.resume); saveJob(job); toast(LISTS[el.dataset.resume].title + " running"); refreshPane(job, el.dataset.resume); });
+  pane.querySelectorAll("[data-lnotes]").forEach(ta => ta.oninput = () => { job.lists[ta.dataset.lnotes].notes = ta.value; saveJob(job); $("#notesbtn").textContent = "Notes" + (allNotes(job).length ? ` · ${allNotes(job).length}` : ""); });
+}
+function phaseNoteSheet(job, code, pi){
+  const ph = LISTS[code].phases[pi]; const L = job.lists[code];
+  const s = openSheet(`${esc(ph[0])} · note or flag`, `<div class="notegroup"><h3>What is it about?</h3><div class="reasons">
+    <button data-k="${pi}_g">This phase in general${L.flags[pi+"_g"] ? `<small>⚑ ${esc(L.flags[pi+"_g"])}</small>` : `<small>e.g. "come back to this spot later", "client asked for…"</small>`}</button>
+    ${ph[3].map((txt, ii) => `<button data-k="${pi}_${ii}">${esc(txt)}${L.flags[pi+"_"+ii] ? `<small>⚑ ${esc(L.flags[pi+"_"+ii])}</small>` : ""}</button>`).join("")}</div></div>`);
+  s.el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k; s.close(); textSheet({ title:"Note", label: k.endsWith("_g") ? `<em>${esc(ph[0])}</em> · general` : "Step", value:L.flags[k] || "", placeholder:"Anything worth remembering — a reminder, an issue, a client request…", onSave: v => { if (v) L.flags[k] = v; else delete L.flags[k]; saveJob(job); refreshPane(job, code); } }); });
+}
+const PAUSE_REASONS = ["Working on another checklist", "Waiting on client / access", "Weather", "Break / lunch", "Supplies or equipment", "Redo / fixing an issue"];
+function openPause(job, code, after){
+  const done = after || (() => refreshPane(job, code));
+  const s = openSheet(`Pause · ${esc(LISTS[code].title)}`, `<div class="notegroup"><h3><em>Why</em> is this checklist paused?</h3><div class="reasons">${PAUSE_REASONS.map(r => `<button data-reason="${esc(r)}">${esc(r)}</button>`).join("")}<button data-reason="__other">Other reason…</button></div></div><div class="hint">The clock stops for this checklist only. Phase timers freeze until you tap Resume.</div>`);
+  s.el.querySelectorAll("[data-reason]").forEach(b => b.onclick = () => { const reason = b.dataset.reason; s.close(); const doPause = r => { pauseList(job, code, r); saveJob(job); toast(LISTS[code].title + " paused"); done(); }; if (reason === "__other") textSheet({ title:"Why paused?", placeholder:"Short reason", onSave: doPause }); else doPause(reason); });
+}
+function openNotes(job){
+  ui.sheet = "notes"; const notes = allNotes(job).filter(n => n.kind === "step"); const lists = jobLists(job);
+  const s = openSheet(`Notes · ${esc(job.vehicle)}`, `<div class="notegroup"><h3><em>Job</em> notes</h3><textarea id="jobnotes" placeholder="Client requests, issues, where the key went, anything Sam should know…">${esc(job.notes)}</textarea></div>
+      <div class="notegroup"><h3><em>Phase</em> notes & flags</h3>${notes.length ? notes.map(n => `<div class="noteline"><div class="w">${esc(n.where)}</div><div class="t">${esc(n.what)}<small>${esc(n.step)}</small></div><button data-editflag="${n.code}:${n.k}">edit</button></div>`).join("") : `<div class="noteline"><div class="t" style="color:var(--muted)">Nothing yet. Use "Note / flag" on any phase.</div></div>`}</div>
+      ${lists.map(code => `<div class="notegroup"><h3><em>${esc(LISTS[code].title)}</em> notes</h3><textarea data-snotes="${code}" placeholder="Wins, procedure ideas, vehicle issues…">${esc(job.lists[code].notes)}</textarea></div>`).join("")}`, { closeLabel:"Done", onClose: () => { ui.sheet = false; redraw(renderJob); } });
+  $("#jobnotes").oninput = e => { job.notes = e.target.value; saveJob(job); };
+  s.el.querySelectorAll("[data-snotes]").forEach(ta => ta.oninput = () => { job.lists[ta.dataset.snotes].notes = ta.value; saveJob(job); });
+  s.el.querySelectorAll("[data-editflag]").forEach(b => b.onclick = () => { const [code, k] = b.dataset.editflag.split(":"); const L = job.lists[code]; ui.sheet = false; textSheet({ title:"Edit note", value:L.flags[k] || "", onSave: v => { if (v) L.flags[k] = v; else delete L.flags[k]; saveJob(job); openNotes(job); } }); });
+}
+function finishJob(job){
+  const p = jobProgress(job);
+  const done = () => {
+    if (!job.arrivedAt) { job.arrivedAt = job.createdAt; ensureRuns(job); }
+    job.finishedAt = Date.now(); job.status = "done"; jobLists(job).forEach(c => { clearWorkers(job, c); const r = runsOf(job, c); const last = r[r.length-1]; if (last && last.end == null) last.end = job.finishedAt; });
+    saveJob(job); toast("Signed off · " + fmtD(jobTotal(job))); go("report", {jobId: job.id}, { replace: ui.screen === "job" && ui.jobId === job.id });
+    const n = DB.jobs.filter(j => j.status === "done").length; if (n > 0 && n % 5 === 0 && DB.nudged !== n) { DB.nudged = n; save(); setTimeout(() => confirmSheet({ title:"Back up your data", text:`${n} jobs finished on this phone. Everything lives here until the sync exists — take 10 seconds to export a backup.`, ok:"Export backup now", onOk: exportBackup }), 600); }
+  };
+  if (p.d < p.t) textSheet({ title:"Finish with open phases?", label:`<em>${p.t - p.d}</em> phase${p.t - p.d === 1 ? "" : "s"} not marked`, placeholder:"Why is the job being closed early? (goes on the report)", saveLabel:"Finish anyway", onSave: v => { job.finishNote = v; done(); } });
+  else done();
+}
+
+// ---------- report ----------
+function timelineBar(job, code){
+  const st = phaseStats(job, code); const pauses = listPauses(job, code); const segs = [];
+  st.forEach((s, pi) => { if (s.complete && s.duration != null) segs.push({ cls:"p" + (pi % 2) + (s.over ? " ov" : ""), ms:s.duration, label:LISTS[code].phases[pi][0].replace(/PHASE /, "") }); pausesInPhase(pauses, st, pi).forEach(p => segs.push({ cls:"pz", ms:p.ms, label:"❚❚" })); });
+  pausesInPhase(pauses, st, -1).forEach(p => segs.push({ cls:"pz", ms:p.ms, label:"❚❚" }));
+  const total = segs.reduce((a,s) => a + s.ms, 0); if (!total) return "";
+  return `<div class="tl">${segs.map(s => `<i class="${s.cls}" style="flex:${Math.max(s.ms, total*0.004)} 0 0" title="${esc(s.label)} · ${fmtD(s.ms)}"><span>${s.ms/total > 0.045 ? esc(s.label) : ""}</span></i>`).join("")}</div><div class="tlkey"><span><i style="background:#3A3A42"></i>phases</span><span><i style="background:var(--warn)"></i>paused</span><span><i style="background:#3A3A42;box-shadow:inset 0 -4px 0 var(--red)"></i>ran long</span></div>`;
+}
+function renderReport(){
+  const job = DB.jobs.find(j => j.id === ui.jobId); if (!job) return go("home");
+  const notes = allNotes(job); const ov = overruns(job);
+  const rows = jobLists(job).map(code => {
+    const S = LISTS[code]; const st = phaseStats(job, code); const lp = listProgress(job, code); const pauses = listPauses(job, code); const pt = listPausedTotal(job, code);
+    const wb = workedBy(job, code);
+    return `<div class="card"><div class="lt"><h3>${esc(S.title)}</h3><div class="d num">${lp.d} of ${lp.t} phases · ${fmtD(listActiveTotal(job, code))} active${pt ? `<br><span class="pill warn">paused ${fmtD(pt)}</span>` : ""}</div></div>
+     ${wb.length ? `<div class="note" style="padding-top:0;color:var(--muted)">Worked by ${wb.map(x => `${esc(userName(x.uid))} ${fmtD(x.ms)}`).join(" · ")}</div>` : ""}
+     ${timelineBar(job, code)}
+     ${S.phases.map((ph, pi) => { const s = st[pi]; return `<div class="prow ${s.complete ? "" : "miss"} ${s.over ? "over" : ""}"><div class="n"><b><em>${esc(ph[0])}</em>${esc(ph[1])}</b><small class="num">${s.complete ? `${fmtT(s.startAt)} → ${fmtT(s.endAt)}` : "✗ not done"}${s.target ? ` · target ~${s.target} min` : ""}</small></div><div class="r num">${s.complete ? fmtD(s.duration) : "—"}${s.over ? `<small>ran long</small>` : ""}</div></div>` +
+       pausesInPhase(pauses, st, pi).map(p => `<div class="prow pause"><div class="n"><b>❚❚ Paused · ${esc(p.reason || "no reason given")}</b><small class="num">${fmtT(p.from)} → ${p.open ? "…" : fmtT(p.to)}</small></div><div class="r num">−${fmtD(p.ms)}</div></div>`).join(""); }).join("")}
+     ${pausesInPhase(pauses, st, -1).map(p => `<div class="prow pause"><div class="n"><b>❚❚ Paused after the last phase · ${esc(p.reason || "no reason given")}</b><small class="num">${fmtT(p.from)} → ${p.open ? "…" : fmtT(p.to)}</small></div><div class="r num">−${fmtD(p.ms)}</div></div>`).join("")}</div>`;
+  }).join("");
+  app.innerHTML = topbar("Job report", job.status === "done" ? "Signed off" : "In progress", `<button class="tbtn" id="r_more">⋯</button>`) +
+   `<div class="main"><div class="report stack">
+     <div class="head"><h2>${esc(job.vehicle)}</h2><div class="sub">${esc(job.client)} · ${fmtDate(job.date)}</div>
+       <div class="kv num"><b>Service</b><span>${jobServiceNames(job).map(esc).join(" + ")}</span><b>Lead</b><span>${esc(userName(job.leadId))}${job.techIds.length ? " · with " + job.techIds.map(userName).map(esc).join(", ") : ""}</span><b>Arrived</b><span>${fmtT(job.arrivedAt)}</span><b>Finished</b><span>${fmtT(job.finishedAt)}</span><b>On site</b><span style="color:var(--red);font-weight:700">${fmtD(jobTotal(job))}</span></div>
+       ${job.finishNote ? `<div class="flag" style="margin-top:10px">⚑ Finished with open phases: ${esc(job.finishNote)}</div>` : ""}</div>
+     ${ov.length ? `<div class="card"><div class="lt"><h3>Ran long</h3><div class="d num">${ov.length}</div></div>${ov.map(o => `<div class="prow over"><div class="n"><b><em>${esc(o.ph[0])}</em>${esc(LISTS[o.code].title)} · ${esc(o.ph[1])}</b><small>target ~${o.s.target} min</small></div><div class="r num">${fmtD(o.s.duration)}</div></div>`).join("")}</div>` : ""}
+     <div class="card"><div class="lt"><h3>Notes</h3><div class="d num">${notes.length}</div></div>${notes.length ? notes.map(n => `<div class="noteline" style="padding:8px 12px"><div class="w">${esc(n.where)}</div><div class="t">${esc(n.what)}${n.step ? `<small>${esc(n.step)}</small>` : ""}</div></div>`).join("") : `<div class="note" style="color:var(--muted)">No notes on this job.</div>`}</div>
+     ${rows}
+     ${job.status === "active" ? `<button class="btn ghost" id="backtojob">Back to checklists</button>` : ""}
+   </div></div><div class="actionbar"><button class="narrow" id="copy">Copy</button><button class="primary" id="share">Share summary</button></div>`;
+  wireNav(); const text = summaryText(job);
+  $("#share").onclick = async () => { if (navigator.share) { try { await navigator.share({ title:`3X Job — ${job.vehicle}`, text }); return; } catch(e){ if (e.name === "AbortError") return; } } copyText(text); };
+  $("#copy").onclick = () => copyText(text);
+  const b = $("#backtojob"); if (b) b.onclick = () => go("job", {jobId:job.id, pane:0});
+  $("#r_more").onclick = () => { const sh = openSheet("More", `<div class="notegroup"><div class="reasons"><button id="m_full">Copy full phase timing as text</button>${job.status === "active" ? `<button id="m_back">Back to checklists</button>` : ""}${job.status === "done" && ["owner","lead"].includes((me() || {}).role) ? `<button id="m_del" style="color:var(--bad)">Delete this job</button>` : ""}</div></div>`);
+    $("#m_full").onclick = () => { sh.close(); copyText(fullText(job)); };
+    const mb = $("#m_back"); if (mb) mb.onclick = () => { sh.close(); go("job", {jobId:job.id, pane:0}); };
+    const md = $("#m_del"); if (md) md.onclick = () => { sh.close(); confirmSheet({ title:"Delete this job?", text:"The job and all of its timing are removed for everyone. This cannot be undone.", ok:"Delete job", danger:true, onOk: () => { deleteJob(job.id); appBack(); } }); }; };
+}
+async function copyText(t){ try { await navigator.clipboard.writeText(t); toast("Copied — paste it into a text"); } catch(e){ textSheet({ title:"Copy this", value:t, saveLabel:"Done", allowEmpty:true, onSave: () => {} }); } }
+
+// ---------- history & stats ----------
+function renderHistory(){
+  const u = me(); const mine = ui.histFilter === "mine";
+  const done = DB.jobs.filter(j => j.status === "done" && (!mine || j.leadId === u.id || j.techIds.includes(u.id))).sort((a,b) => b.finishedAt - a.finishedAt);
+  const timed = done.filter(j => jobTotal(j) != null); const avg = timed.length ? timed.reduce((a,j) => a + jobTotal(j), 0)/timed.length : null;
+  const fastest = timed.length ? timed.reduce((a,j) => jobTotal(j) < jobTotal(a) ? j : a) : null;
+  const byList = {}; done.forEach(j => jobLists(j).forEach(c => { const s = listSpan(j, c); if (s != null && listProgress(j,c).d === listProgress(j,c).t) (byList[c] = byList[c] || []).push({ job:j, ms:s }); }));
+  const byClient = {}; timed.forEach(j => { const k = normName(j.client).split(" ")[0]; (byClient[k] = byClient[k] || { name:j.client, jobs:[] }).jobs.push(j); });
+  const byLead = {}; timed.forEach(j => (byLead[j.leadId] = byLead[j.leadId] || []).push(j));
+  const det = ui.histDetail; const avgOf = a => a.length ? a.reduce((x,j) => x + jobTotal(j), 0)/a.length : null;
+  const jobLine = (j, ms) => `<button class="rowitem" data-job="${j.id}"><div><div class="n">${esc(j.vehicle)} <span class="s">· ${esc(j.client)}</span></div><div class="s">${fmtDate(j.date)} · ${fmtT(j.arrivedAt)} → ${fmtT(j.finishedAt)} · lead ${esc(userName(j.leadId))}</div></div><div class="big num">${fmtD(ms)}</div></button>`;
+  const groupRows = (title, entries, prefix) => entries.length ? `<div class="sect-title"><h2>${title}</h2></div><div class="card">${entries.map(([k, v]) => { const key = prefix + k; return `<button class="rowitem" data-det="${esc(key)}" style="${det === key ? "background:var(--surface-2)" : ""}"><div><div class="n">${esc(v.name)}</div><div class="s">${v.jobs.length} job${v.jobs.length === 1 ? "" : "s"} · tap for details</div></div><div class="big num">${fmtD(avgOf(v.jobs))} <span class="s" style="font-family:'Barlow';font-size:12px;font-weight:500">avg</span></div></button>${det === key ? `<div style="background:var(--surface-2)">${v.jobs.map(j => jobLine(j, jobTotal(j))).join("")}</div>` : ""}`; }).join("")}</div>` : "";
+  let detail = "";
+  if (det === "jobs") detail = `<div class="card">${done.map(j => jobLine(j, jobTotal(j))).join("") || `<div class="empty">Nothing yet.</div>`}</div>`;
+  else if (det === "avg") detail = `<div class="card"><div class="lt" style="padding:10px 14px 4px;display:flex;justify-content:space-between"><b>How the average is built</b><span class="s">${timed.length} jobs · ${fmtD(avg)} avg</span></div>${timed.map(j => jobLine(j, jobTotal(j))).join("")}</div>`;
+  else if (det === "fastest" && fastest) detail = `<div class="card"><div class="lt" style="padding:10px 14px 4px"><b>Fastest job</b></div>${jobLine(fastest, jobTotal(fastest))}</div>`;
+  else if (det && det.startsWith("list:")) { const c = det.slice(5); const a = byList[c] || []; detail = `<div class="card"><div class="lt" style="padding:10px 14px 4px;display:flex;justify-content:space-between"><b>${esc(LISTS[c].title)} runs</b><span class="s">${a.length} · ${fmtD(a.reduce((x,y) => x+y.ms, 0)/(a.length||1))} avg</span></div>${a.sort((x,y) => y.job.finishedAt - x.job.finishedAt).map(r => jobLine(r.job, r.ms)).join("")}</div>`; }
+  app.innerHTML = topbar("History & stats", `${done.length} finished job${done.length === 1 ? "" : "s"} · tap any number to see what's behind it`, "") +
+   `<div class="main"><div class="stack">
+     <div class="seg"><button class="${!mine ? "on" : ""}" data-f="all">Whole team</button><button class="${mine ? "on" : ""}" data-f="mine">My jobs</button></div>
+     <div class="statrow"><button class="stat ${det === "jobs" ? "on" : ""}" data-det="jobs"><div class="v num">${done.length}</div><div class="k">Jobs finished</div></button><button class="stat ${det === "avg" ? "on" : ""}" data-det="avg"><div class="v num">${fmtD(avg)}</div><div class="k">Avg time on site</div></button><button class="stat ${det === "fastest" ? "on" : ""}" data-det="fastest"><div class="v num">${fastest ? fmtD(jobTotal(fastest)) : "—"}</div><div class="k">Fastest job${fastest ? " · " + esc(fastest.vehicle) : ""}</div></button></div>
+     ${detail}
+     ${Object.keys(byList).length ? `<div class="sect-title"><h2>By checklist</h2><span class="s" style="color:var(--muted);font-size:12px">active time, pauses excluded</span></div><div class="card">${LIST_ORDER.filter(c => byList[c]).map(c => { const a = byList[c]; return `<button class="rowitem" data-det="list:${c}" style="${det === "list:"+c ? "background:var(--surface-2)" : ""}"><div><div class="n">${esc(LISTS[c].title)}</div><div class="s">${a.length} run${a.length === 1 ? "" : "s"} · tap to see each one</div></div><div class="big num">${fmtD(a.reduce((x,y) => x+y.ms, 0)/a.length)} <span class="s" style="font-family:'Barlow';font-size:12px;font-weight:500">avg</span></div></button>`; }).join("")}</div>` : ""}
+     ${groupRows("By client", Object.entries(byClient).sort((a,b) => b[1].jobs.length - a[1].jobs.length), "client:")}
+     ${groupRows("By team lead", Object.entries(byLead).map(([id, jobs]) => [id, { name:userName(id), jobs }]).sort((a,b) => b[1].jobs.length - a[1].jobs.length), "lead:")}
+     <div class="sect-title"><h2>All finished jobs</h2></div>${done.length ? done.map(jobCard).join("") : `<div class="card empty">Nothing finished yet.</div>`}
+   </div></div>`;
+  wireNav(); app.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { ui.histFilter = b.dataset.f; redraw(renderHistory); });
+  app.querySelectorAll("[data-det]").forEach(b => b.onclick = () => { ui.histDetail = ui.histDetail === b.dataset.det ? null : b.dataset.det; redraw(renderHistory); });
+  app.querySelectorAll("[data-job]").forEach(b => b.onclick = () => openJob(b.dataset.job)); wireSwipes();
+}
+
+// ---------- clocks: every car and checklist, pause / resume / who is on it ----------
+function crewOf(job){ const ids = [job.leadId, ...(job.techIds || [])]; const meId = (me() || {}).id; if (meId && !ids.includes(meId)) ids.push(meId); return ids.map(id => DB.users.find(u => u.id === id)).filter(Boolean); }
+const initials = u => u.name.split(" ").map(x => x[0]).join("").slice(0, 2).toUpperCase();
+function renderClocks(){
+  const active = DB.jobs.filter(j => j.status === "active").sort((a,b) => a.createdAt - b.createdAt);
+  const anyRunning = active.some(j => jobLists(j).some(c => listRunning(j, c))), anyPaused = active.some(j => j.arrivedAt && jobLists(j).some(c => !listRunning(j, c) && listProgress(j, c).d < listProgress(j, c).t));
+  const line = (job, c, i) => { const lp = listProgress(job, c); const done = lp.d === lp.t; const running = listRunning(job, c); const pz = listPausedSince(job, c); const w = workersOf(job, c);
+    const status = done ? `✓ done · ${fmtD(listSpan(job, c))}` : !job.arrivedAt ? "not started" : running ? `<span data-ck="${job.id}:${c}">${fmtD(listActiveTotal(job, c))} active</span>` : pz ? `<span data-ck="${job.id}:${c}">paused ${fmtD(Date.now() - pz.end)}</span>${pz.reason ? ` · ${esc(pz.reason)}` : ""}` : "stopped";
+    return `<div class="ckline ${done ? "done" : running ? "run" : job.arrivedAt ? "pause" : ""}">
+      <button class="ckmain" data-open="${job.id}:${i}"><span class="dot"></span><div><b>${esc(LISTS[c].short)}</b><small>${status}${w.length ? ` · ${w.map(userName).map(n => esc(n.split(" ")[0])).join(", ")}` : (job.arrivedAt && !done ? " · nobody on it" : "")}</small></div></button>
+      ${done || !job.arrivedAt ? "" : `<div class="ckchips">${crewOf(job).map(u => `<button class="chip ${w.includes(u.id) ? "on" : ""}" data-claim="${job.id}:${c}:${u.id}" title="${esc(u.name)}">${esc(initials(u))}</button>`).join("")}</div>
+      <button class="btn small ${running ? "" : "primary"}" data-toggle-clock="${job.id}:${c}">${running ? "Pause" : "Resume"}</button>`}
+    </div>`; };
+  app.innerHTML = topbar("Clocks", active.length ? `${active.length} car${active.length === 1 ? "" : "s"} on the board · tap your initials to say where you are` : "Nothing on the board", `${anyRunning ? `<button class="tbtn" id="ck_pause_all">Pause all</button>` : ""}${anyPaused ? `<button class="tbtn" id="ck_resume_all">Resume all</button>` : ""}`) +
+   `<div class="main"><div class="stack">
+    ${active.length ? active.map(job => { const st = carStatus(job); const lists = jobLists(job); const canPause = lists.some(c => listRunning(job, c)), canResume = job.arrivedAt && lists.some(c => !listRunning(job, c) && listProgress(job, c).d < listProgress(job, c).t);
+      return `<div class="card ckcar"><div class="ckhead"><button class="ckt" data-job="${job.id}"><h3>${esc(job.vehicle)}</h3><div class="s">${esc(job.client)}${job.arrivedAt ? ` · on site <span data-ck-total="${job.id}">${fmtD(jobTotal(job))}</span>` : ""}</div></button><span class="pill ${st.cls}">${esc(st.text)}</span></div>
+        ${job.arrivedAt ? "" : `<div style="padding:0 14px 10px"><button class="btn primary" data-arrive="${job.id}" style="width:100%">Arrived · start all clocks</button></div>`}
+        ${lists.map((c, i) => line(job, c, i)).join("")}
+        ${job.arrivedAt && (canPause || canResume) ? `<div class="ckfoot">${canPause ? `<button class="btn small ghost" data-pause-car="${job.id}">Pause car</button>` : ""}${canResume ? `<button class="btn small ghost" data-resume-car="${job.id}">Resume car</button>` : ""}</div>` : ""}</div>`; }).join("")
+    : `<div class="card empty">No cars on the board. Start a job when you pull up.</div>`}
+    <div class="hint">Your initials on a checklist = you're working it. Moving to another one pauses the one you left, unless someone else is still on it.</div>
+   </div></div>`;
+  wireNav();
+  const meId = (me() || {}).id; const after = () => redraw(renderClocks);
+  app.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { const [id, i] = b.dataset.open.split(":"); go("job", { jobId:id, pane:+i }); });
+  app.querySelectorAll("[data-job]").forEach(b => b.onclick = () => openJob(b.dataset.job));
+  app.querySelectorAll("[data-arrive]").forEach(b => b.onclick = () => { const job = DB.jobs.find(j => j.id === b.dataset.arrive); job.arrivedAt = Date.now(); ensureRuns(job); const n = adoptSetup(job); saveJob(job); toast("Started " + fmtT(job.arrivedAt) + (n ? ` · Unload & Setup already done for ${job.client}` : "")); after(); });
+  app.querySelectorAll("[data-claim]").forEach(b => b.onclick = () => { const [id, c, uid] = b.dataset.claim.split(":"); const job = DB.jobs.find(j => j.id === id); if (workersOf(job, c).includes(uid)) { unclaim(uid, job, c); toast(`${userName(uid).split(" ")[0]} off ${LISTS[c].short}`); } else { claim(uid, job, c); toast(`${userName(uid).split(" ")[0]} on ${LISTS[c].short} · ${job.vehicle}`); } after(); });
+  app.querySelectorAll("[data-toggle-clock]").forEach(b => b.onclick = () => { const [id, c] = b.dataset.toggleClock.split(":"); const job = DB.jobs.find(j => j.id === id); if (listRunning(job, c)) openPause(job, c, after); else { resumeList(job, c); saveJob(job); toast(LISTS[c].title + " running"); after(); } });
+  app.querySelectorAll("[data-pause-car]").forEach(b => b.onclick = () => { const job = DB.jobs.find(j => j.id === b.dataset.pauseCar); pauseReasonSheet(`Pause car · ${esc(job.vehicle)}`, r => { jobLists(job).forEach(c => { if (listRunning(job, c)) pauseList(job, c, r); }); saveJob(job); toast(job.vehicle + " paused"); after(); }); });
+  app.querySelectorAll("[data-resume-car]").forEach(b => b.onclick = () => { const job = DB.jobs.find(j => j.id === b.dataset.resumeCar); jobLists(job).forEach(c => { if (!listRunning(job, c) && listProgress(job, c).d < listProgress(job, c).t) resumeList(job, c); }); saveJob(job); toast(job.vehicle + " running"); after(); });
+  const pa = $("#ck_pause_all"); if (pa) pa.onclick = () => pauseReasonSheet("Pause everything", r => { active.forEach(job => { let ch = false; jobLists(job).forEach(c => { if (listRunning(job, c)) { pauseList(job, c, r); ch = true; } }); if (ch) saveJob(job); }); toast("All clocks paused"); after(); });
+  const ra = $("#ck_resume_all"); if (ra) ra.onclick = () => { active.forEach(job => { let ch = false; if (!job.arrivedAt) return; jobLists(job).forEach(c => { if (!listRunning(job, c) && listProgress(job, c).d < listProgress(job, c).t) { resumeList(job, c); ch = true; } }); if (ch) saveJob(job); }); toast("All clocks running"); after(); };
+  setLive(() => { active.forEach(job => { const t = app.querySelector(`[data-ck-total="${job.id}"]`); if (t) t.textContent = fmtD(jobTotal(job)); jobLists(job).forEach(c => { const e = app.querySelector(`[data-ck="${job.id}:${c}"]`); if (!e) return; const pz = listPausedSince(job, c); e.textContent = listRunning(job, c) ? `${fmtD(listActiveTotal(job, c))} active` : pz ? `paused ${fmtD(Date.now() - pz.end)}` : e.textContent; }); }); });
+}
+function pauseReasonSheet(title, onPick){
+  const s = openSheet(title, `<div class="notegroup"><h3><em>Why</em> paused?</h3><div class="reasons">${PAUSE_REASONS.map(r => `<button data-reason="${esc(r)}">${esc(r)}</button>`).join("")}<button data-reason="__other">Other reason…</button></div></div>`);
+  s.el.querySelectorAll("[data-reason]").forEach(b => b.onclick = () => { const reason = b.dataset.reason; s.close(); if (reason === "__other") textSheet({ title:"Why paused?", placeholder:"Short reason", onSave: onPick }); else onPick(reason); });
+}
+
+// ---------- clients ----------
+const CADENCES = [["", "No schedule"], ["7", "Weekly"], ["14", "Every 2 weeks"], ["30", "Monthly"], ["60", "Every 2 months"], ["90", "Quarterly"], ["180", "Every 6 months"]];
+const canEditClients = () => { const r = (me() || {}).role; return r === "owner" || r === "lead"; };
+function clientLastVisit(c){ // latest of the stored date and any job on the board for this client
+  let last = c.lastVisit || ""; DB.jobs.filter(j => sameClient(j.client, c.name) && j.status === "done").forEach(j => { if (j.date > last) last = j.date; }); return last;
+}
+function clientNextDue(c){ if (c.nextDue) return c.nextDue; const cad = +c.cadenceDays || 0; const last = clientLastVisit(c); if (!cad || !last) return ""; const [y,m,d] = last.split("-"); const dt = new Date(+y, +m-1, +d + cad); return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`; }
+function dueState(c){ const nd = clientNextDue(c); if (!nd) return null; const days = Math.round((new Date(nd) - new Date(todayISO())) / 86400000); return { date:nd, days, cls: days < 0 ? "bad" : days <= 7 ? "warn" : "good", text: days < 0 ? `${-days}d overdue` : days === 0 ? "due today" : `due in ${days}d` }; }
+function renderClients(){
+  const q = ui.clientQ.trim().toLowerCase(); const words = q.split(/\s+/).filter(Boolean);
+  const all = [...DB.clients].sort((a,b) => a.name.localeCompare(b.name));
+  const hits = all.filter(c => !q || words.every(w => c.name.toLowerCase().split(/[^a-z0-9]+/).some(p => p.startsWith(w))) || (c.vehicles || []).some(v => v.toLowerCase().includes(q)));
+  const due = all.map(c => ({ c, d:dueState(c) })).filter(x => x.d && x.d.days <= 14).sort((a,b) => a.d.days - b.d.days);
+  const row = c => { const d = dueState(c); return `<button class="rowitem" data-client="${c.id}"><div style="min-width:0"><div class="n">${esc(c.name)}${d ? ` <span class="pill ${d.cls}">${esc(d.text)}</span>` : ""}</div><div class="s">${(c.vehicles || []).length ? esc((c.vehicles || []).slice(0,3).join(" · ")) + ((c.vehicles || []).length > 3 ? ` · +${c.vehicles.length - 3}` : "") : "no vehicles on file"}${c.phone ? ` · ${esc(c.phone)}` : ""}</div></div><span class="chev" style="color:var(--muted)">›</span></button>`; };
+  app.innerHTML = topbar("Clients", `${all.length} on file · ${canEditClients() ? "tap one to view or edit" : "tap one to view"}`, "") +
+   `<div class="main"><div class="stack">
+     <input class="pickq" id="cq" placeholder="Search by name or car…" value="${esc(ui.clientQ)}" autocomplete="off">
+     ${!q && due.length ? `<div class="sect-title"><h2>Coming due</h2><span class="pill">${due.length}</span></div><div class="card">${due.map(x => row(x.c)).join("")}</div><div class="sect-title"><h2>All clients</h2></div>` : ""}
+     <div class="card">${hits.map(row).join("") || `<div class="empty">${q ? "No client matches that." : "No clients yet."}</div>`}</div>
+     ${canEditClients() ? `<button class="btn ghost" id="c_new">＋ New client</button>` : ""}
+   </div></div>`;
+  wireNav(); const cq = $("#cq"); cq.oninput = () => { ui.clientQ = cq.value; const pos = cq.selectionStart; redraw(renderClients); const n = $("#cq"); n.focus(); n.setSelectionRange(pos, pos); };
+  app.querySelectorAll("[data-client]").forEach(b => b.onclick = () => go("client", { clientId:b.dataset.client, clientEdit:false }));
+  const nb = $("#c_new"); if (nb) nb.onclick = () => textSheet({ title:"New client", placeholder:"Full name", saveLabel:"Create", onSave: async name => { const id = slug(name) + "-" + Date.now().toString(36).slice(-3); const nc = { id, name:name.trim(), phone:"", vehicles:[], source:"app", createdAt:Date.now() }; DB.clients.push(nc); try { await setDoc(doc(fdb, "clients", id), nc); go("client", { clientId:id, clientEdit:true }); } catch(e){ toast("Could not save: " + (e.code || e.message)); } } });
+}
+function renderClient(){
+  const c = DB.clients.find(x => x.id === ui.clientId); if (!c) return go("clients");
+  const edit = ui.clientEdit && canEditClients(); const d = dueState(c); const last = clientLastVisit(c);
+  const jobs = DB.jobs.filter(j => sameClient(j.client, c.name)).sort((a,b) => (b.date > a.date ? 1 : -1)).slice(0, 8);
+  const f = (label, id, val, ph, type) => `<div class="field"><label>${label}</label><input id="${id}" value="${esc(val || "")}" placeholder="${esc(ph || "")}" ${type ? `type="${type}"` : ""} autocomplete="off"></div>`;
+  const view = (label, val) => val ? `<div class="kvrow"><b>${label}</b><span>${esc(val)}</span></div>` : "";
+  app.innerHTML = topbar(c.name, [c.phone, last ? "last visit " + fmtDate(last) : "no visits yet"].filter(Boolean).join(" · "), "") +
+   `<div class="main"><div class="stack">
+    ${d ? `<div class="card" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center"><div><div class="eyebrow">Next detail</div><div style="font-family:'Barlow Condensed';font-weight:700;font-size:22px">${fmtDate(d.date)}</div></div><span class="pill ${d.cls}" style="font-size:13px">${esc(d.text)}</span></div>` : ""}
+    ${edit ? `<div class="card" style="padding:14px"><div class="stack">
+      ${f("Client name", "c_name", c.name)}${f("Phone", "c_phone", c.phone, "", "tel")}${f("Address", "c_addr", c.address, "Street, city")}
+      ${f("Husband / wife / partner", "c_partner", c.partner, "Name and phone")}${f("Personal assistant / contact", "c_assist", c.assistant, "Name and phone")}
+      <div class="grid2"><div class="field"><label>Maintenance schedule</label><select id="c_cad">${CADENCES.map(([v,l]) => `<option value="${v}" ${String(c.cadenceDays || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div><div class="field"><label>Next due (override)</label><input id="c_due" type="date" value="${esc(c.nextDue || "")}"></div></div>
+      ${f("Last visit", "c_last", c.lastVisit, "", "date")}
+      <div class="field"><label>Notes</label><textarea id="c_notes" placeholder="Gate code, where the key goes, preferences, anything the crew should know…">${esc(c.notes || "")}</textarea></div>
+      <div class="err" id="c_err"></div>
+      <div class="grid2"><button class="btn primary" id="c_save">Save client</button><button class="btn ghost" id="c_cancel">Cancel</button></div>
+    </div></div>` : `<div class="card" style="padding:12px 14px"><div class="stack" style="gap:6px">
+      ${view("Phone", c.phone)}${view("Address", c.address)}${view("Partner", c.partner)}${view("Assistant", c.assistant)}${view("Schedule", (CADENCES.find(x => x[0] === String(c.cadenceDays || "")) || ["",""])[1] === "No schedule" ? "" : (CADENCES.find(x => x[0] === String(c.cadenceDays || "")) || ["",""])[1])}${view("Last visit", last ? fmtDate(last) : "")}${c.notes ? `<div class="kvrow"><b>Notes</b><span style="white-space:pre-wrap">${esc(c.notes)}</span></div>` : ""}
+      ${!c.phone && !c.address && !c.partner && !c.assistant && !c.notes ? `<div style="color:var(--muted);font-size:13.5px">Nothing on file beyond the name and vehicles yet.</div>` : ""}
+      ${canEditClients() ? `<button class="btn ghost" id="c_edit" style="margin-top:6px">Edit client details</button>` : ""}
+    </div></div>`}
+    <div class="sect-title"><h2>Vehicles</h2><span class="pill">${(c.vehicles || []).length}</span></div>
+    <div class="card">${(c.vehicles || []).map((v, i) => `<div class="rowitem"><div class="n">${esc(v)}</div>${canEditClients() ? `<div style="display:flex;gap:6px"><button class="btn small ghost" data-vedit="${i}">Rename</button><button class="btn small ghost danger" data-vrm="${i}">Remove</button></div>` : ""}</div>`).join("") || `<div class="empty">No vehicles on file.</div>`}</div>
+    ${canEditClients() ? `<button class="btn ghost" id="c_addv">＋ Add vehicle</button>` : ""}
+    <div class="sect-title"><h2>Recent jobs</h2></div>
+    ${jobs.length ? jobs.map(jobCard).join("") : `<div class="card empty">No jobs on the board for this client yet.</div>`}
+   </div></div>`;
+  wireNav();
+  app.querySelectorAll("[data-job]").forEach(b => b.onclick = () => openJob(b.dataset.job)); wireSwipes();
+  const save = async patch => { try { await updateDoc(doc(fdb, "clients", c.id), patch); Object.assign(c, patch); } catch(e){ toast("Could not save: " + (e.code || e.message)); throw e; } };
+  const eb = $("#c_edit"); if (eb) eb.onclick = () => { ui.clientEdit = true; redraw(renderClient); };
+  if (edit) {
+    $("#c_cancel").onclick = () => { ui.clientEdit = false; redraw(renderClient); };
+    $("#c_save").onclick = async () => {
+      const name = $("#c_name").value.trim(); if (!name) { $("#c_err").textContent = "Name is required."; return; }
+      const patch = { name, phone:$("#c_phone").value.trim(), address:$("#c_addr").value.trim(), partner:$("#c_partner").value.trim(), assistant:$("#c_assist").value.trim(), cadenceDays: +$("#c_cad").value || null, nextDue:$("#c_due").value || "", lastVisit:$("#c_last").value || (c.lastVisit || ""), notes:$("#c_notes").value.trim() };
+      const old = c.name; try { await save(patch); } catch(e){ return; }
+      if (old !== name) { const affected = DB.jobs.filter(j => j.client === old); affected.forEach(j => { j.client = name; saveJob(j); }); if (affected.length) toast(`Renamed on ${affected.length} job${affected.length === 1 ? "" : "s"} too`); }
+      ui.clientEdit = false; toast("Saved"); redraw(renderClient);
+    };
+  }
+  app.querySelectorAll("[data-vedit]").forEach(b => b.onclick = () => { const i = +b.dataset.vedit; textSheet({ title:"Rename vehicle", value:c.vehicles[i], onSave: async v => { const vs = [...c.vehicles]; if (v) vs[i] = v; else vs.splice(i, 1); await save({ vehicles:vs }); redraw(renderClient); } }); });
+  app.querySelectorAll("[data-vrm]").forEach(b => b.onclick = () => { const i = +b.dataset.vrm; confirmSheet({ title:"Remove vehicle?", text:`${esc(c.vehicles[i])} comes off ${esc(c.name)}'s file. Past jobs keep it.`, ok:"Remove", danger:true, onOk: async () => { const vs = [...c.vehicles]; vs.splice(i, 1); await save({ vehicles:vs }); redraw(renderClient); } }); });
+  const av = $("#c_addv"); if (av) av.onclick = () => textSheet({ title:"Add vehicle", placeholder:"Make and model, e.g. Porsche 911 GT3", saveLabel:"Add", onSave: async v => { await save({ vehicles:[...(c.vehicles || []), v] }); redraw(renderClient); } });
+}
+
+// ---------- team (accounts live in the shared database) ----------
+async function createCrewAccount(name, username, role, pw){ // owner creates a sign-in for someone else without leaving their own session
+  const { initializeApp: init2 } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js");
+  const { getAuth: getAuth2, createUserWithEmailAndPassword: create2, signOut: out2 } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js");
+  const app2 = init2(firebaseConfig, "crew-" + Date.now()); const auth2 = getAuth2(app2);
+  const existing = await getDoc(doc(fdb, "usernames", username)); const n = existing.exists() ? (existing.data().n || 1) + 1 : 1;
+  const email = authEmailFor(username, n);
+  const cred = await create2(auth2, email, pw); const uidv = cred.user.uid; await out2(auth2);
+  return { uid:uidv, email, n };
+}
+// a new sign-in for a team member: same person, same jobs, new username and/or password (Firebase can't change a password or username from here, so the person moves to a fresh login)
+async function freshSignIn(u, user2, pw){
+  if (pw.length < 6) { toast("Password needs 6+ characters"); return; }
+  const self = me() && u.id === me().id;
+  try {
+    const r = await createCrewAccount(u.name, user2, u.role, pw); const batch = writeBatch(fdb);
+    batch.set(doc(fdb, "users", r.uid), { name:u.name, username:user2, role:u.role, active:true, authEmail:r.email, createdAt:Date.now(), replaces:u.id });
+    batch.set(doc(fdb, "usernames", user2), { uid:r.uid, authEmail:r.email, n:r.n });
+    if (user2 !== u.username) batch.update(doc(fdb, "usernames", u.username), { renamedTo:user2 });
+    batch.update(doc(fdb, "users", u.id), { active:false, replacedBy:r.uid });
+    await batch.commit(); ui.editUser = null;
+    if (self) { ui.loginUser = user2; toast(`Done · sign in as ${user2} with the new password`); setTimeout(() => fbSignOut(auth), 900); return; } // your jobs move over on your next sign-in
+    DB.jobs.filter(j => j.leadId === u.id || (j.techIds || []).includes(u.id)).forEach(j => { if (j.leadId === u.id) j.leadId = r.uid; j.techIds = (j.techIds || []).map(x => x === u.id ? r.uid : x); saveJob(j); });
+    toast(user2 !== u.username ? `${u.name.split(" ")[0]} now signs in as ${user2}` : "Password reset");
+  } catch(e){ toast(authErr(e)); }
+}
+function renderTeam(){
+  if (!isOwner()) return go("home"); const ed = ui.editUser;
+  const stats = u => { const led = DB.jobs.filter(j => j.status === "done" && j.leadId === u.id && jobTotal(j) != null); const worked = DB.jobs.filter(j => j.status === "done" && j.techIds.includes(u.id)).length; const avg = led.length ? led.reduce((a,j) => a + jobTotal(j), 0)/led.length : null; return `${led.length} led${worked ? ` · ${worked} as tech` : ""}${avg ? ` · ${fmtD(avg)} avg` : ""}`; };
+  const users = DB.users.filter(u => u.active !== false);
+  app.innerHTML = topbar("Team", "Same sign-in on every phone", "") +
+   `<div class="main"><div class="stack"><div class="card">${users.map(u => `<div class="rowitem"><div><div class="n">${esc(u.name)} <span class="pill ${u.role === "owner" ? "dark" : ""}">${ROLES[u.role]}</span></div><div class="s">@${esc(u.username)} · ${stats(u)}</div></div><button class="btn small ghost" data-edit="${u.id}">${ed === u.id ? "Close" : "Edit"}</button></div>
+        ${ed === u.id ? `<div class="editrow"><div class="stack"><div class="grid2"><div class="field"><label>Name</label><input id="e_name" value="${esc(u.name)}"></div><div class="field"><label>Role</label><select id="e_role" ${u.role === "owner" ? "disabled" : ""}>${Object.entries(ROLES).filter(([k]) => k !== "owner" || u.role === "owner").map(([k,v]) => `<option value="${k}" ${u.role === k ? "selected" : ""}>${v}</option>`).join("")}</select></div></div><div class="field"><label>Username</label><input id="e_user" value="${esc(u.username)}" autocapitalize="none" autocomplete="off"></div><div class="err" id="e_err"></div><div class="grid2"><button class="btn primary" id="e_save">Save changes</button><button class="btn ghost" id="e_pw">Reset password</button></div>${u.role !== "owner" ? `<button class="btn ghost danger" id="e_rm">Remove ${esc(u.name.split(" ")[0])} from the team</button>` : ""}</div></div>` : ""}`).join("")}</div>
+     <div class="sect-title"><h2>Add a team member</h2></div>
+     <div class="card" style="padding:14px"><div class="stack"><div class="grid2"><div class="field"><label>Name</label><input id="t_name" placeholder="Joe Blow"></div><div class="field"><label>Role</label><select id="t_role"><option value="lead">Team Lead</option><option value="tech">Technician</option></select></div></div><div class="grid2"><div class="field"><label>Username</label><input id="t_user" autocapitalize="none" placeholder="joeb"></div><div class="field"><label>Password</label><input id="t_pw" type="password" placeholder="6+ characters"></div></div><div class="err" id="t_err"></div><button class="btn primary" id="t_add">Add member</button></div></div>
+     <div class="hint">Accounts are shared. Anyone you add can sign in on any phone with the app link.</div></div></div>`;
+  wireNav(); app.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { ui.editUser = ui.editUser === b.dataset.edit ? null : b.dataset.edit; redraw(renderTeam); });
+  if (ed) { const u = DB.users.find(x => x.id === ed);
+    $("#e_save").onclick = async () => {
+      const name = $("#e_name").value.trim(), role = $("#e_role").value, user2 = cleanUser($("#e_user").value);
+      if (!name) { $("#e_err").textContent = "Name is required."; return; }
+      if (user2.length < 2) { $("#e_err").textContent = "Username needs at least 2 letters."; return; }
+      if (user2 !== u.username && DB.users.some(x => x.username === user2 && x.active !== false && x.id !== u.id)) { $("#e_err").textContent = `"${user2}" is already someone's username.`; return; }
+      try { await updateDoc(doc(fdb, "users", u.id), { name, ...(u.role !== "owner" ? { role } : {}) }); u.name = name; if (u.role !== "owner") u.role = role; } catch(e){ $("#e_err").textContent = authErr(e); return; }
+      if (user2 === u.username) { ui.editUser = null; toast("Saved"); redraw(renderTeam); return; }
+      textSheet({ title:`New username · ${esc(u.name)}`, placeholder:"Password for " + user2 + " · 6+ characters", saveLabel:`Set ${esc(user2)}`, hint:`Changing the username makes a fresh sign-in. "${esc(u.username)}" stops working and "${esc(user2)}" signs in with the password you type here.${u.id === me().id ? " You'll be signed out and sign back in with it." : ""}`, onSave: pw => freshSignIn(u, user2, pw) });
+    };
+    $("#e_pw").onclick = () => textSheet({ title:`New password · ${esc(u.name)}`, placeholder:"At least 6 characters", saveLabel:"Set password", hint:`Sets a fresh sign-in for ${esc(u.username)}. Their old password stops working.${u.id === me().id ? " You'll be signed out and sign back in with it." : ""}`, onSave: pw => freshSignIn(u, u.username, pw) });
+    const rm = $("#e_rm"); if (rm) rm.onclick = () => confirmSheet({ title:`Remove ${esc(u.name)}?`, text:"They won't be able to sign in anywhere. Their past jobs stay on record.", ok:"Remove", danger:true, onOk: async () => { try { await updateDoc(doc(fdb, "users", u.id), { active:false }); ui.editUser = null; toast("Removed"); } catch(e){ toast(authErr(e)); } } }); }
+  $("#t_add").onclick = async () => {
+    const name = $("#t_name").value.trim(), user = cleanUser($("#t_user").value), pw = $("#t_pw").value, role = $("#t_role").value; const b = $("#t_add");
+    const fail = m => { $("#t_err").textContent = m; toast(m); b.disabled = false; b.textContent = "Add member"; };
+    if (!name) return fail("Type their name.");
+    if (user.length < 2) return fail("Type a username.");
+    if (pw.length < 6) return fail("Password needs at least 6 characters.");
+    if (DB.users.some(x => x.username === user && x.active !== false)) return fail(`"${user}" is already someone's username.`);
+    b.disabled = true; b.textContent = "Adding…"; $("#t_err").textContent = "";
+    try { const r = await createCrewAccount(name, user, role, pw); const batch = writeBatch(fdb); batch.set(doc(fdb, "users", r.uid), { name, username:user, role, active:true, authEmail:r.email, createdAt:Date.now() }); batch.set(doc(fdb, "usernames", user), { uid:r.uid, authEmail:r.email, n:r.n }); await batch.commit(); ["t_name","t_user","t_pw"].forEach(id => $("#" + id).value = ""); toast(`${name} added · signs in as ${user}`); redraw(renderTeam); }
+    catch(e){ fail(e.code === "auth/email-already-in-use" ? `A sign-in for "${user}" already exists. Try "${user}2" or tell Claude.` : authErr(e)); }
+  };
+}
+
+// ---------- settings ----------
+async function exportBackup(){ const text = JSON.stringify({ v:3, users:DB.users, jobs:DB.jobs, exportedAt:Date.now() }); if (navigator.share) { try { await navigator.share({ title:"3X Job Board backup", text }); return; } catch(e){ if (e.name === "AbortError") return; } } copyText(text); }
+function renderSettings(){
+  const u = me();
+  app.innerHTML = topbar("Settings", `Signed in as ${esc(u.name)}`, "") +
+   `<div class="main"><div class="stack">
+     <div class="card" style="padding:14px"><div class="stack"><div class="field"><label>Appearance</label><div class="seg">${["auto","light","dark"].map(t => `<button class="${DB.theme === t ? "on" : ""}" data-theme="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div></div><button class="btn ghost" id="signout">Sign out</button></div></div>
+     <div class="sect-title"><h2>Data</h2></div>
+     <div class="card" style="padding:14px"><div class="stack"><div style="color:var(--muted);font-size:13px">Jobs and accounts live in the shared 3X database and sync to every signed-in phone. Export a copy any time.</div>${isOwner() ? `<button class="btn ghost" id="reseed">Refresh client list from the master sheet</button>` : ""}<div class="grid2"><button class="btn" id="export">Export a copy</button>${localLegacy() && isOwner() ? `<button class="btn" id="import">Upload this phone's old jobs</button>` : `<button class="btn" disabled>Nothing to upload</button>`}</div></div></div>
+     <div class="hint">3X Job Board v7.3 · synced · checklists rev 09/11/2026 · works offline once opened · add to Home Screen for full-screen use</div></div></div>`;
+  wireNav(); app.querySelectorAll("[data-theme]").forEach(b => b.onclick = () => { DB.theme = b.dataset.theme; save(); applyTheme(); redraw(renderSettings); });
+  $("#signout").onclick = () => fbSignOut(auth);
+  $("#export").onclick = exportBackup;
+  const im = $("#import"); if (im) im.onclick = offerLegacyUpload;
+  const rs = $("#reseed"); if (rs) rs.onclick = async () => { rs.disabled = true; try { const n = await seedClients(); toast(n ? `Client list updated · ${n} change${n === 1 ? "" : "s"}` : "Client list already up to date"); } catch(e){ toast("Failed: " + (e.code || e.message)); } rs.disabled = false; };
+}
+
+// ---------- legacy upload (jobs stored on this phone before sync existed) ----------
+function offerLegacyUpload(){
+  const d = localLegacy(); if (!d) { toast("No old jobs on this phone"); return; }
+  if (d.v === 1) migrateV1(d); if (d.v === 2) migrateV2(d);
+  const already = new Set(DB.jobs.map(j => j.id)); const fresh = d.jobs.filter(j => !already.has(j.id));
+  if (!fresh.length) { localStorage.removeItem(OLDKEY); toast("Those jobs are already uploaded"); return; }
+  const meId = DB.session.userId; const oldUsers = d.users || [];
+  confirmSheet({ title:"Upload this phone's jobs?", text:`${fresh.length} job${fresh.length === 1 ? "" : "s"} from before the sync existed. They'll be credited to you as lead where the old account can't be matched.`, ok:`Upload ${fresh.length} job${fresh.length === 1 ? "" : "s"}`, onOk: async () => {
+    try { const batch = writeBatch(fdb); const mapU = id => { const o = oldUsers.find(u => u.id === id); const m = o && DB.users.find(u => u.username === o.username && u.active !== false); return m ? m.id : meId; };
+      fresh.forEach(j => { j.leadId = mapU(j.leadId); j.techIds = (j.techIds || []).map(mapU).filter(x => x !== j.leadId); j.updatedAt = Date.now(); batch.set(doc(fdb, "jobs", j.id), JSON.parse(JSON.stringify(j))); });
+      await batch.commit(); localStorage.removeItem(OLDKEY); toast(`Uploaded ${fresh.length} job${fresh.length === 1 ? "" : "s"}`); }
+    catch(e){ toast("Upload failed: " + (e.code || e.message)); } } });
+}
+
+// ---------- live sync ----------
+let unsubUsers = null, unsubJobs = null, unsubClients = null, pendingRemote = false;
+function onRemote(){
+  const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  const teamDraft = ui.screen === "team" && ["t_name","t_user","t_pw"].some(id => { const el = $("#" + id); return el && el.value; });
+  if ($("#sheet") || typing || teamDraft) { pendingRemote = true; return; }
+  pendingRemote = false;
+  if (ui.screen === "job") redraw(renderJob);
+  else if (ui.screen !== "newjob") render();
+}
+document.addEventListener("focusout", () => { if (pendingRemote) setTimeout(() => { if (pendingRemote && !$("#sheet")) onRemote(); }, 300); });
+function subscribe(){
+  unsubUsers = onSnapshot(collection(fdb, "users"), snap => { DB.users = snap.docs.map(d => ({ id:d.id, ...d.data() })); DB.usersReady = true; checkReady(); }, e => toast("Team sync error: " + e.code));
+  unsubJobs = onSnapshot(query(collection(fdb, "jobs"), orderBy("createdAt")), snap => { DB.jobs = snap.docs.map(d => d.data()); DB.jobsReady = true; checkReady(); }, e => toast("Job sync error: " + e.code));
+  unsubClients = onSnapshot(collection(fdb, "clients"), snap => { DB.clients = snap.docs.map(d => ({ id:d.id, ...d.data() })).sort((a,b) => a.name.localeCompare(b.name)); DB.clientsReady = true; if (!snap.metadata.fromCache && isOwner() && !DB.seeding && (!DB.clients.length || (DB.seedVersion || 0) < SEED_VERSION)) { DB.seeding = true; seedClients().then(n => { DB.seedVersion = SEED_VERSION; save(); if (n) toast(`Client list updated · ${n} client${n === 1 ? "" : "s"}`); }).catch(e => { DB.seeding = false; toast("Client list: " + (e.code || e.message)); }); } if (ui.screen === "newjob" && !$("#sheet")) redraw(renderNewJob); if ((ui.screen === "clients" || (ui.screen === "client" && !ui.clientEdit)) && !$("#sheet")) render(); }, e => toast("Client sync error: " + e.code));
+}
+function unsubscribe(){ adoptedJobs = false; if (unsubUsers) unsubUsers(); if (unsubJobs) unsubJobs(); if (unsubClients) unsubClients(); unsubUsers = unsubJobs = unsubClients = null; DB.users = []; DB.jobs = []; DB.clients = []; DB.usersReady = DB.jobsReady = DB.clientsReady = false; }
+// a login that replaced an older one outside the app (owner recovery in the console): carry that person's jobs over to the new login, once per session
+let adoptedJobs = false;
+function adoptReplacedJobs(){
+  const u = me(); if (adoptedJobs || !u || !u.replaces || !DB.jobsReady) return; adoptedJobs = true;
+  const olds = []; for (let x = u.replaces; x && !olds.includes(x) && x !== u.id; x = (DB.users.find(z => z.id === x) || {}).replaces) olds.push(x); // every earlier login of this person
+  DB.jobs.filter(j => olds.includes(j.leadId) || (j.techIds || []).some(x => olds.includes(x))).forEach(j => { if (olds.includes(j.leadId)) j.leadId = u.id; j.techIds = (j.techIds || []).map(x => olds.includes(x) ? u.id : x).filter((x, i, a) => x !== j.leadId && a.indexOf(x) === i); saveJob(j); });
+}
+function checkReady(){
+  if (!DB.usersReady) return;
+  adoptReplacedJobs();
+  if (!DB.ready) { DB.ready = true; ui.screen = me() ? "home" : ui.screen; render(); }
+  else onRemote();
+  if (me() && isOwner() && localLegacy() && !DB.offeredLegacy) { DB.offeredLegacy = true; setTimeout(offerLegacyUpload, 800); }
+}
+
+// ---------- boot ----------
+applyTheme(); renderSplash();
+setPersistence(auth, browserLocalPersistence).catch(() => {});
+onAuthStateChanged(auth, async user => {
+  if (user) { DB.session = { userId:user.uid }; DB.ready = false; renderSplash("Loading your board…"); unsubscribe(); subscribe(); }
+  else { unsubscribe(); DB.session = null; ui.screen = "login"; try { const s = await getDoc(doc(fdb, "meta", "setup")); DB.setupDone = s.exists(); } catch(e){ DB.setupDone = true; } DB.ready = true; render(); }
+});
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("./sw.js").catch(() => {});
+window.__db = () => DB; window.__app = { go, render, ui, DB, animateScroll };
+</script>
+</body>
+</html>
